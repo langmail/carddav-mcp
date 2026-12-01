@@ -1,18 +1,52 @@
-# carddav-mcp
+<p align="center">
+  <a href="https://langmail.me/?ref=carddav-mcp">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/langmail/.github/main/assets/wordmark-dark.svg">
+      <img alt="Langmail" src="https://raw.githubusercontent.com/langmail/.github/main/assets/wordmark-light.svg" width="120">
+    </picture>
+  </a>
+</p>
 
-<div align="center">
+<h1 align="center">carddav-mcp</h1>
 
-📇 A CardDAV Model Context Protocol (MCP) server to expose contacts and address books as tools for AI assistants.
+<p align="center">
+  <b>An MCP server that gives your AI agent the contacts of any CardDAV address book.</b><br>
+  Your agent can look up, add, change and delete contacts on any CardDAV server that accepts a username and password.
+  It runs locally over stdio in any MCP client, such as Claude Desktop, Claude Code or Cursor.
+</p>
 
-[![Release](https://github.com/langmail/carddav-mcp/actions/workflows/release.yml/badge.svg)](https://github.com/langmail/carddav-mcp/actions/workflows/release.yml)
-[![npm version](https://badge.fury.io/js/carddav-mcp.svg)](https://www.npmjs.com/package/carddav-mcp)
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://choosealicense.com/licenses/mit/)
-[![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-purple.svg)](https://modelcontextprotocol.io)
-[![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
+<p align="center">
+  <a href="https://www.npmjs.com/package/carddav-mcp"><img alt="npm" src="https://img.shields.io/npm/v/carddav-mcp?style=flat-square"></a>
+  <a href="https://github.com/langmail/carddav-mcp/actions/workflows/release.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/langmail/carddav-mcp/release.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/langmail/carddav-mcp#license"><img alt="License" src="https://img.shields.io/npm/l/carddav-mcp?style=flat-square"></a>
+</p>
 
-Maintained by the team behind Langmail. Want mail, calendar and contacts for your agent over one hosted MCP, with OAuth and nothing to run? → [langmail.me](https://langmail.me/?ref=carddav-mcp)
+<p align="center">
+  <a href="https://discord.gg/CabhN3xuyk"><img alt="Join us on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+</p>
 
-</div>
+<p align="center">
+  <a href="#available-tools">Tools</a> ·
+  <a href="#development">Development</a> ·
+  <a href="https://github.com/langmail/carddav-mcp/blob/main/CHANGELOG.md">Changelog</a> ·
+  <a href="https://langmail.me/?ref=carddav-mcp">Hosted version</a>
+</p>
+
+```json
+{
+  "mcpServers": {
+    "contacts": {
+      "command": "npx",
+      "args": ["carddav-mcp"],
+      "env": {
+        "CARDDAV_BASE_URL": "<CardDAV server URL>",
+        "CARDDAV_USERNAME": "<CardDAV username>",
+        "CARDDAV_PASSWORD": "<CardDAV password>"
+      }
+    }
+  }
+}
+```
 
 ## ✨ Features
 
@@ -23,27 +57,6 @@ Maintained by the team behind Langmail. Want mail, calendar and contacts for you
 - Create contacts (vCard)
 - Update contacts — partial updates that preserve vCard properties written by other clients
 - Delete contacts by UID
-
-## Setup
-
-```
-{
-  "mcpServers": {
-    ...,
-    "contacts": {
-      "command": "npx",
-      "args": [
-        "carddav-mcp"
-      ],
-      "env": {
-        "CARDDAV_BASE_URL": "<CardDAV server URL>",
-        "CARDDAV_USERNAME": "<CardDAV username>",
-        "CARDDAV_PASSWORD": "<CardDAV password>"
-      }
-    }
-  }
-}
-```
 
 ## Development
 
