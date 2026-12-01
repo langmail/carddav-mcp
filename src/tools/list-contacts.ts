@@ -8,9 +8,9 @@ type ListContactsInput = {
 };
 
 export const listContactsDefinition = {
-	name: "list-contacts",
+	name: "list_contacts",
 	description:
-		"List all contacts in the address book specified by its URL. Returns a summary per contact; use get-contact for full details.",
+		"List all contacts in the address book specified by its URL. Returns a summary per contact; use get_contact for full details.",
 	inputSchema: {
 		addressBookUrl: z.string(),
 	},

@@ -9,13 +9,13 @@ type DeleteContactInput = {
 };
 
 export const deleteContactDefinition = {
-	name: "delete-contact",
+	name: "delete_contact",
 	description: "Deletes a contact in the address book specified by its URL",
 	inputSchema: {
 		uid: z
 			.string()
 			.describe(
-				"Unique identifier of the contact to delete (obtained from list-contacts)",
+				"Unique identifier of the contact to delete (obtained from list_contacts)",
 			),
 		addressBookUrl: z.string(),
 	},

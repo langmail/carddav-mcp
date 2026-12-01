@@ -13,7 +13,7 @@ function makeServer() {
 	const originalRegisterTool = server.registerTool.bind(server);
 	server.registerTool = vi.fn(
 		(name: string, config: unknown, handler: ToolHandler) => {
-			if (name === "list-address-books") toolHandler = handler;
+			if (name === "list_address_books") toolHandler = handler;
 			return originalRegisterTool(name, config, handler);
 		},
 	) as typeof server.registerTool;

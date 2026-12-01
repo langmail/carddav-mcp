@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 
 export const listAddressBooksDefinition = {
-	name: "list-address-books",
+	name: "list_address_books",
 	description: "List all address books returning both name and URL",
 	inputSchema: {},
 	returns: "List of all available address books",

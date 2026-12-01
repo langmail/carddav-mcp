@@ -89,19 +89,19 @@ async function main() {
 	const toolNames = tools.map((t) => t.name).sort();
 	log("tools registered", toolNames);
 	const expected = [
-		"list-address-books",
-		"list-contacts",
-		"get-contact",
-		"create-contact",
-		"update-contact",
-		"delete-contact",
+		"list_address_books",
+		"list_contacts",
+		"get_contact",
+		"create_contact",
+		"update_contact",
+		"delete_contact",
 	];
 	for (const name of expected) {
 		if (!toolNames.includes(name)) throw new Error(`Missing tool: ${name}`);
 	}
 
 	const addressBooksRaw = unwrapText(
-		await client.callTool({ name: "list-address-books", arguments: {} }),
+		await client.callTool({ name: "list_address_books", arguments: {} }),
 	);
 	const addressBooks = JSON.parse(addressBooksRaw) as Array<{
 		displayName?: string;
@@ -118,7 +118,7 @@ async function main() {
 
 	const uid = unwrapText(
 		await client.callTool({
-			name: "create-contact",
+			name: "create_contact",
 			arguments: {
 				addressBookUrl,
 				fn,
@@ -133,14 +133,14 @@ async function main() {
 	const listed = JSON.parse(
 		unwrapText(
 			await client.callTool({
-				name: "list-contacts",
+				name: "list_contacts",
 				arguments: { addressBookUrl },
 			}),
 		),
 	) as Array<{ uid?: string; fn?: string; emails: string[] }>;
 	const found = listed.find((c) => c.uid === uid);
 	if (!found)
-		throw new Error(`Created contact ${uid} not found in list-contacts`);
+		throw new Error(`Created contact ${uid} not found in list_contacts`);
 	if (found.fn !== fn)
 		throw new Error(`Formatted name mismatch: ${found.fn} !== ${fn}`);
 	if (!found.emails.includes(email))
@@ -150,7 +150,7 @@ async function main() {
 	const fetched = JSON.parse(
 		unwrapText(
 			await client.callTool({
-				name: "get-contact",
+				name: "get_contact",
 				arguments: { uid, addressBookUrl },
 			}),
 		),
@@ -163,19 +163,19 @@ async function main() {
 		vcard: string;
 	};
 	if (fetched.fn !== fn)
-		throw new Error(`get-contact fn mismatch: ${fetched.fn} !== ${fn}`);
+		throw new Error(`get_contact fn mismatch: ${fetched.fn} !== ${fn}`);
 	if (!fetched.phones.includes(phone))
-		throw new Error(`Phone ${phone} missing from get-contact`);
+		throw new Error(`Phone ${phone} missing from get_contact`);
 	if (fetched.org !== "carddav-mcp smoke")
 		throw new Error(`Org mismatch: ${fetched.org}`);
 	if (!fetched.vcard.includes("BEGIN:VCARD"))
-		throw new Error("get-contact did not return the raw vCard");
+		throw new Error("get_contact did not return the raw vCard");
 	log("fetched contact", { uid: fetched.uid, org: fetched.org });
 
 	const updatedFn = `${fn} (updated)`;
 	const updatedUid = unwrapText(
 		await client.callTool({
-			name: "update-contact",
+			name: "update_contact",
 			arguments: {
 				uid,
 				addressBookUrl,
@@ -189,7 +189,7 @@ async function main() {
 	const afterUpdate = JSON.parse(
 		unwrapText(
 			await client.callTool({
-				name: "get-contact",
+				name: "get_contact",
 				arguments: { uid: updatedUid, addressBookUrl },
 			}),
 		),
@@ -204,7 +204,7 @@ async function main() {
 
 	const deleted = unwrapText(
 		await client.callTool({
-			name: "delete-contact",
+			name: "delete_contact",
 			arguments: { uid: updatedUid, addressBookUrl },
 		}),
 	);
@@ -213,7 +213,7 @@ async function main() {
 	const after = JSON.parse(
 		unwrapText(
 			await client.callTool({
-				name: "list-contacts",
+				name: "list_contacts",
 				arguments: { addressBookUrl },
 			}),
 		),
@@ -230,10 +230,10 @@ async function main() {
 	).href;
 	const missingError = expectToolError(
 		await client.callTool({
-			name: "list-contacts",
+			name: "list_contacts",
 			arguments: { addressBookUrl: missingBookUrl },
 		}),
-		"list-contacts on a missing address book",
+		"list_contacts on a missing address book",
 	);
 	log("missing address book reported as error", missingError.slice(0, 80));
 
@@ -278,7 +278,7 @@ async function main() {
 		const foreign = JSON.parse(
 			unwrapText(
 				await client.callTool({
-					name: "get-contact",
+					name: "get_contact",
 					arguments: { uid: foreignUid, addressBookUrl },
 				}),
 			),
@@ -289,7 +289,7 @@ async function main() {
 
 		unwrapText(
 			await client.callTool({
-				name: "update-contact",
+				name: "update_contact",
 				arguments: {
 					uid: foreignUid,
 					addressBookUrl,
@@ -308,14 +308,14 @@ async function main() {
 
 		unwrapText(
 			await client.callTool({
-				name: "delete-contact",
+				name: "delete_contact",
 				arguments: { uid: foreignUid, addressBookUrl },
 			}),
 		);
 		const afterForeign = JSON.parse(
 			unwrapText(
 				await client.callTool({
-					name: "list-contacts",
+					name: "list_contacts",
 					arguments: { addressBookUrl },
 				}),
 			),
@@ -334,8 +334,8 @@ async function main() {
 
 	// Cards from real address books carry far more than the fields these tools
 	// model: inline photos, Apple's grouped relation labels (free text, so any
-	// word, including `constructor`), long folded lines. get-contact must still
-	// read such a card, and update-contact must keep every property it does not
+	// word, including `constructor`), long folded lines. get_contact must still
+	// read such a card, and update_contact must keep every property it does not
 	// change.
 	const unusualUid = `carddav-mcp-smoke-${randomUUID()}`;
 	const unusualHref = new URL(
@@ -388,7 +388,7 @@ async function main() {
 		const unusual = JSON.parse(
 			unwrapText(
 				await client.callTool({
-					name: "get-contact",
+					name: "get_contact",
 					arguments: { uid: unusualUid, addressBookUrl },
 				}),
 			),
@@ -401,7 +401,7 @@ async function main() {
 
 		unwrapText(
 			await client.callTool({
-				name: "update-contact",
+				name: "update_contact",
 				arguments: {
 					uid: unusualUid,
 					addressBookUrl,
@@ -423,7 +423,7 @@ async function main() {
 		);
 		if (lost.length > 0)
 			throw new Error(
-				`update-contact lost or changed properties: ${lost
+				`update_contact lost or changed properties: ${lost
 					.map((line) => line.slice(0, 60))
 					.join(" | ")}`,
 			);

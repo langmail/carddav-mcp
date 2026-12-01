@@ -5,7 +5,7 @@
  * property groups and parameters, and leaves properties it does not model
  * untouched. Updates are surgical — only the lines for the fields being
  * changed are replaced, so data like PHOTO, ADR or BDAY written by other
- * clients survives a round-trip through update-contact.
+ * clients survives a round-trip through update_contact.
  */
 
 export type ContactName = {

@@ -10,14 +10,14 @@ type GetContactInput = {
 };
 
 export const getContactDefinition = {
-	name: "get-contact",
+	name: "get_contact",
 	description:
 		"Get the full details of a single contact in the address book specified by its URL",
 	inputSchema: {
 		uid: z
 			.string()
 			.describe(
-				"Unique identifier of the contact to fetch (obtained from list-contacts)",
+				"Unique identifier of the contact to fetch (obtained from list_contacts)",
 			),
 		addressBookUrl: z.string(),
 	},

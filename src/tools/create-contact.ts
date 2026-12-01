@@ -25,7 +25,7 @@ const nameSchema = z.object({
 });
 
 export const createContactDefinition = {
-	name: "create-contact",
+	name: "create_contact",
 	description:
 		"Creates a contact (vCard) in the address book specified by its URL. If `name` is omitted, structured name parts are derived from `fn`.",
 	inputSchema: {

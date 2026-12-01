@@ -4,7 +4,7 @@ import { parseVCard } from "./vcard.js";
 
 /**
  * Finds the stored vCard for a contact UID. Tries the conventional
- * `<uid>.vcf` href first (how create-contact stores cards), then falls back
+ * `<uid>.vcf` href first (how create_contact stores cards), then falls back
  * to scanning the address book for a matching UID property — cards created
  * by other clients may use any filename.
  */

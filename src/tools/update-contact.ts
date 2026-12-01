@@ -26,14 +26,14 @@ const nameSchema = z.object({
 });
 
 export const updateContactDefinition = {
-	name: "update-contact",
+	name: "update_contact",
 	description:
 		"Updates an existing contact in the address book specified by its URL. Only provided fields are changed; `emails` and `phones` replace the full list (pass an empty array to clear them, or an empty string to clear `org`, `title`, or `note`). Other vCard properties are preserved.",
 	inputSchema: {
 		uid: z
 			.string()
 			.describe(
-				"Unique identifier of the contact to update (obtained from list-contacts)",
+				"Unique identifier of the contact to update (obtained from list_contacts)",
 			),
 		addressBookUrl: z.string(),
 		fn: z.string().min(1).optional(),
