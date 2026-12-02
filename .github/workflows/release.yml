@@ -147,6 +147,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # Deploy key is a bypass actor on the main ruleset; GITHUB_TOKEN can't push the release commit
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
       # semantic-release defaults the very first release to 1.0.0. Seeding a
       # v0.0.0 baseline tag on the root commit makes the initial feat commits
       # produce 0.1.0 instead. No-op once any v* tag exists.
@@ -165,7 +167,7 @@ jobs:
       - run: npm run build
       - name: Record existing release tags
         run: git tag --list 'v*' | sort > "$RUNNER_TEMP/tags-before"
-      - run: npx semantic-release
+      - run: npx semantic-release --repository-url git@github.com:langmail/carddav-mcp.git
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           LEFTHOOK: "0"
