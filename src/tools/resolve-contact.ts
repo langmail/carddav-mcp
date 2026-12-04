@@ -38,7 +38,9 @@ export async function resolveContact(
 			typeof card.data === "string" && parseVCard(card.data).uid === uid,
 	);
 	if (!match) {
-		throw new Error(`Contact not found: ${uid}`);
+		throw new Error(
+			`Contact not found: ${uid}. Find the contact's uid with list_contacts.`,
+		);
 	}
 	return match;
 }

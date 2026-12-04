@@ -9,10 +9,13 @@ import { deleteContactDefinition } from "../src/tools/delete-contact.js";
 import { getContactDefinition } from "../src/tools/get-contact.js";
 import { listAddressBooksDefinition } from "../src/tools/list-address-books.js";
 import { listContactsDefinition } from "../src/tools/list-contacts.js";
+import { effectLine, type ToolEffect } from "../src/tools/tool-meta.js";
 import { updateContactDefinition } from "../src/tools/update-contact.js";
 
 type ToolDefinition = {
 	name: string;
+	title: string;
+	effect: ToolEffect;
 	description: string;
 	inputSchema: Record<string, z.ZodTypeAny>;
 	returns?: string;
@@ -79,6 +82,8 @@ function renderField(name: string, schema: z.ZodTypeAny, indent = ""): string {
 function renderTool(tool: ToolDefinition): string {
 	const lines: string[] = [];
 	lines.push(`### ${tool.name}`);
+	lines.push("");
+	lines.push(`**${tool.title}** · ${effectLine(tool.effect)}`);
 	lines.push("");
 	lines.push(tool.description);
 	lines.push("");
