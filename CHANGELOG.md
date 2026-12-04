@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/langmail/carddav-mcp/compare/v1.0.1...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* **tools:** annotate tools and say when to use each ([#66](https://github.com/langmail/carddav-mcp/issues/66)) ([929acbb](https://github.com/langmail/carddav-mcp/commit/929acbb1930547218f4f7c84fa7fca34540252cf)), closes [#60](https://github.com/langmail/carddav-mcp/issues/60)
+
 ## [1.0.1](https://github.com/langmail/carddav-mcp/compare/v1.0.0...v1.0.1) (2026-12-02)
 
 
