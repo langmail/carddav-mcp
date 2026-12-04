@@ -180,6 +180,8 @@ Two complementary end-to-end checks against a real CardDAV server (both read cre
 - `npm run smoke` — deterministic SDK harness (`scripts/smoke.ts`). Spawns the built server over stdio via the MCP client SDK and asserts the create → list → get → update → delete contact round-trip.
 - `npm run smoke:agent` — agent-ergonomics harness (`scripts/smoke-agent.sh`). Drives the server via `claude -p` with a JSON output schema, validating that tool names, descriptions, schemas, and error messages are usable by an LLM.
 
+`npm run smoke` also starts the server with no account and with a wrong password and checks the tool errors. `npm run smoke:agent:unconfigured` (`scripts/smoke-agent-unconfigured.sh`) needs no account: it asks the agent to list address books on a server started without one and checks that the answer names the three settings to set.
+
 ## License
 
 [MIT](https://choosealicense.com/licenses/mit/)

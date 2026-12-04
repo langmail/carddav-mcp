@@ -30,7 +30,10 @@ describe("registerListAddressBooks", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		await registerListAddressBooks(mockClient as unknown as DAVClient, server);
+		registerListAddressBooks(
+			async () => mockClient as unknown as DAVClient,
+			server,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -41,5 +44,37 @@ describe("registerListAddressBooks", () => {
 			{ displayName: "Personal", url: "/dav/contacts/" },
 			{ url: "/dav/shared/" },
 		]);
+	});
+
+	test("fetches the address books again on each call", async () => {
+		const mockClient = {
+			fetchAddressBooks: vi
+				.fn()
+				.mockResolvedValueOnce([{ displayName: "Personal", url: "/dav/a/" }])
+				.mockResolvedValueOnce([
+					{ displayName: "Personal", url: "/dav/a/" },
+					{ displayName: "Work", url: "/dav/b/" },
+				]),
+		};
+
+		const { server, getHandler } = makeServer();
+		registerListAddressBooks(
+			async () => mockClient as unknown as DAVClient,
+			server,
+		);
+		const handler = getHandler();
+		if (!handler) throw new Error("handler not registered");
+
+		await handler();
+		const result = await handler();
+		expect(JSON.parse(result.content[0]?.text ?? "")).toHaveLength(2);
+		expect(mockClient.fetchAddressBooks).toHaveBeenCalledTimes(2);
+	});
+
+	test("does not fetch while registering", () => {
+		const getClient = vi.fn();
+		const { server } = makeServer();
+		registerListAddressBooks(getClient, server);
+		expect(getClient).not.toHaveBeenCalled();
 	});
 });

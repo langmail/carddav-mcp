@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
 import { z } from "zod";
+import type { GetClient } from "../carddav-client.js";
 import { resolveContact } from "./resolve-contact.js";
 import type { ContactName } from "./vcard.js";
 import { updateVCardData } from "./vcard.js";
@@ -47,7 +47,7 @@ export const updateContactDefinition = {
 	returns: "The unique ID of the updated contact",
 } as const;
 
-export function registerUpdateContact(client: DAVClient, server: McpServer) {
+export function registerUpdateContact(getClient: GetClient, server: McpServer) {
 	server.registerTool(
 		updateContactDefinition.name,
 		{
@@ -55,6 +55,7 @@ export function registerUpdateContact(client: DAVClient, server: McpServer) {
 			inputSchema: updateContactDefinition.inputSchema,
 		},
 		async (args: UpdateContactInput) => {
+			const client = await getClient();
 			const {
 				uid,
 				addressBookUrl,

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
 import { z } from "zod";
+import type { GetClient } from "../carddav-client.js";
 import { resolveContact } from "./resolve-contact.js";
 
 type DeleteContactInput = {
@@ -22,7 +22,7 @@ export const deleteContactDefinition = {
 	returns: "Confirmation message when the contact is successfully deleted",
 } as const;
 
-export function registerDeleteContact(client: DAVClient, server: McpServer) {
+export function registerDeleteContact(getClient: GetClient, server: McpServer) {
 	server.registerTool(
 		deleteContactDefinition.name,
 		{
@@ -30,6 +30,7 @@ export function registerDeleteContact(client: DAVClient, server: McpServer) {
 			inputSchema: deleteContactDefinition.inputSchema,
 		},
 		async (args: DeleteContactInput) => {
+			const client = await getClient();
 			const { uid, addressBookUrl } = args;
 			const card = await resolveContact(client, addressBookUrl, uid);
 			const response = await client.deleteVCard({ vCard: card });

@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
+import type { GetClient } from "../carddav-client.js";
 
 export const listAddressBooksDefinition = {
 	name: "list_address_books",
@@ -8,17 +8,10 @@ export const listAddressBooksDefinition = {
 	returns: "List of all available address books",
 } as const;
 
-export async function registerListAddressBooks(
-	client: DAVClient,
+export function registerListAddressBooks(
+	getClient: GetClient,
 	server: McpServer,
 ) {
-	const addressBooks = await client.fetchAddressBooks();
-	const data = addressBooks.map((book) => ({
-		...(typeof book.displayName === "string" &&
-			book.displayName !== "" && { displayName: book.displayName }),
-		url: book.url,
-	}));
-
 	server.registerTool(
 		listAddressBooksDefinition.name,
 		{
@@ -26,6 +19,13 @@ export async function registerListAddressBooks(
 			inputSchema: listAddressBooksDefinition.inputSchema,
 		},
 		async () => {
+			const client = await getClient();
+			const addressBooks = await client.fetchAddressBooks();
+			const data = addressBooks.map((book) => ({
+				...(typeof book.displayName === "string" &&
+					book.displayName !== "" && { displayName: book.displayName }),
+				url: book.url,
+			}));
 			return { content: [{ type: "text", text: JSON.stringify(data) }] };
 		},
 	);

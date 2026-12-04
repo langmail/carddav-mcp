@@ -59,6 +59,109 @@ function log(step: string, detail?: unknown) {
 	console.log(`▶ ${step}${suffix}`);
 }
 
+const EXPECTED_TOOLS = [
+	"list_address_books",
+	"list_contacts",
+	"get_contact",
+	"create_contact",
+	"update_contact",
+	"delete_contact",
+];
+const SETTINGS = ["CARDDAV_BASE_URL", "CARDDAV_USERNAME", "CARDDAV_PASSWORD"];
+
+/**
+ * Starts the built server with the given CardDAV settings (and nothing else
+ * from this process's environment), checks that it lists every tool, and
+ * returns the error `list_address_books` reports and everything the server
+ * wrote to stderr.
+ */
+async function startWithout(
+	settings: Record<string, string>,
+): Promise<{ error: string; stderr: string }> {
+	const transport = new StdioClientTransport({
+		command: "node",
+		args: ["dist/index.js"],
+		env: { PATH: process.env.PATH ?? "", ...settings },
+		stderr: "pipe",
+	});
+	let stderr = "";
+	transport.stderr?.on("data", (chunk: Buffer) => {
+		stderr += chunk.toString();
+	});
+	const client = new Client({ name: "carddav-mcp-smoke", version: "0.0.0" });
+	await client.connect(transport);
+
+	const { tools } = await client.listTools();
+	const names = tools.map((t) => t.name);
+	for (const name of EXPECTED_TOOLS) {
+		if (!names.includes(name)) throw new Error(`Missing tool: ${name}`);
+	}
+	const error = expectToolError(
+		await client.callTool({ name: "list_address_books", arguments: {} }),
+		"list_address_books without a working account",
+	);
+	const pid = transport.pid;
+	if (pid === null) throw new Error("Server process exited");
+	process.kill(pid, 0); // throws when the server is gone
+	await client.close();
+	return { error, stderr };
+}
+
+async function checkWithoutAccount() {
+	const empty = await startWithout({});
+	for (const name of SETTINGS) {
+		if (!empty.error.includes(name))
+			throw new Error(
+				`Unconfigured error does not name ${name}: ${empty.error}`,
+			);
+	}
+	if (empty.error.includes("langmail.me"))
+		throw new Error(`Tool error links the hosted version: ${empty.error}`);
+	const lines = empty.stderr.split("\n").filter((line) => line.trim() !== "");
+	if (
+		lines.length !== 1 ||
+		!SETTINGS.every((name) => lines[0]?.includes(name)) ||
+		!lines[0]?.includes("https://langmail.me/?ref=carddav-mcp")
+	)
+		throw new Error(`Unexpected stderr without an account: ${empty.stderr}`);
+	log("started and listed tools without an account", empty.error);
+
+	const partial = await startWithout({
+		CARDDAV_BASE_URL: "https://dav.example.com/",
+	});
+	if (
+		partial.error.includes("CARDDAV_BASE_URL") ||
+		!partial.error.includes("CARDDAV_USERNAME") ||
+		!partial.error.includes("CARDDAV_PASSWORD")
+	)
+		throw new Error(
+			`Partial config error names the wrong settings: ${partial.error}`,
+		);
+	if (partial.stderr.trim() !== "")
+		throw new Error(
+			`Unexpected stderr with a partial account: ${partial.stderr}`,
+		);
+	log("named only the missing settings", partial.error);
+}
+
+/** A wrong password is a tool error naming the server, never the password. */
+async function checkWrongPassword(baseUrl: string, username: string) {
+	const password = `wrong-${randomUUID()}`;
+	const wrong = await startWithout({
+		CARDDAV_BASE_URL: baseUrl,
+		CARDDAV_USERNAME: username,
+		CARDDAV_PASSWORD: password,
+	});
+	if (
+		!wrong.error.includes("CARDDAV_PASSWORD") ||
+		wrong.error.includes(password)
+	)
+		throw new Error(`Unexpected wrong-password error: ${wrong.error}`);
+	if (wrong.stderr.includes(password))
+		throw new Error("The server printed the password");
+	log("wrong password reported as error", wrong.error.slice(0, 80));
+}
+
 async function main() {
 	function requireEnv(name: string): string {
 		const value = process.env[name];
@@ -68,6 +171,12 @@ async function main() {
 		}
 		return value;
 	}
+
+	await checkWithoutAccount();
+	await checkWrongPassword(
+		requireEnv("CARDDAV_BASE_URL"),
+		requireEnv("CARDDAV_USERNAME"),
+	);
 
 	const transport = new StdioClientTransport({
 		command: "node",
@@ -88,15 +197,7 @@ async function main() {
 	const { tools } = await client.listTools();
 	const toolNames = tools.map((t) => t.name).sort();
 	log("tools registered", toolNames);
-	const expected = [
-		"list_address_books",
-		"list_contacts",
-		"get_contact",
-		"create_contact",
-		"update_contact",
-		"delete_contact",
-	];
-	for (const name of expected) {
+	for (const name of EXPECTED_TOOLS) {
 		if (!toolNames.includes(name)) throw new Error(`Missing tool: ${name}`);
 	}
 

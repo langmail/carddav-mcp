@@ -2,8 +2,8 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { DAVClient } from "tsdav";
 
+import { createClientGetter, startupHint } from "./carddav-client.js";
 import { registerCreateContact } from "./tools/create-contact.js";
 import { registerDeleteContact } from "./tools/delete-contact.js";
 import { registerGetContact } from "./tools/get-contact.js";
@@ -17,30 +17,19 @@ const server = new McpServer({
 });
 
 async function main() {
-	const client = new DAVClient({
-		serverUrl: process.env.CARDDAV_BASE_URL || "",
-		credentials: {
-			username: process.env.CARDDAV_USERNAME || "",
-			password: process.env.CARDDAV_PASSWORD || "",
-		},
-		authMethod: "Basic",
-		defaultAccountType: "carddav",
-	});
+	const hint = startupHint(process.env);
+	if (hint) console.error(hint);
 
-	// Test connection on startup
-	try {
-		await client.login();
-	} catch (error) {
-		console.error("❌ Failed to connect to CardDAV server:", error);
-		process.exit(1);
-	}
+	// Signs in on the first tool call, so the server starts and lists its
+	// tools without an account configured.
+	const getClient = createClientGetter();
 
-	registerCreateContact(client, server);
-	registerListContacts(client, server);
-	registerGetContact(client, server);
-	registerUpdateContact(client, server);
-	registerDeleteContact(client, server);
-	await registerListAddressBooks(client, server);
+	registerCreateContact(getClient, server);
+	registerListContacts(getClient, server);
+	registerGetContact(getClient, server);
+	registerUpdateContact(getClient, server);
+	registerDeleteContact(getClient, server);
+	registerListAddressBooks(getClient, server);
 
 	// Start receiving messages on stdin and sending messages on stdout
 	const transport = new StdioServerTransport();

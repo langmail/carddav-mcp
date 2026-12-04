@@ -54,7 +54,10 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(
+			async () => mockClient as unknown as DAVClient,
+			server,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -84,7 +87,10 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(
+			async () => mockClient as unknown as DAVClient,
+			server,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -105,7 +111,10 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(
+			async () => mockClient as unknown as DAVClient,
+			server,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 

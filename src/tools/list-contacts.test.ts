@@ -26,7 +26,7 @@ function makeServer() {
 
 function run(client: unknown, addressBookUrl = BOOK) {
 	const { server, getHandler } = makeServer();
-	registerListContacts(client as DAVClient, server);
+	registerListContacts(async () => client as DAVClient, server);
 	const handler = getHandler();
 	if (!handler) throw new Error("handler not registered");
 	return handler({ addressBookUrl });
