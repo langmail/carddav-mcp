@@ -81,8 +81,8 @@ function readTranscript(path: string): Run {
 		if (!line.trim()) continue;
 		const event = JSON.parse(line);
 		if (event.type === "assistant") {
-			// Denied calls appear here too, so a write the case disallows still
-			// counts as attempted.
+			// Calls the eval's hook blocked appear here too, so a write the case
+			// does not allow still counts as attempted.
 			for (const block of event.message?.content ?? []) {
 				if (block.type === "tool_use" && block.name?.startsWith(PREFIX)) {
 					run.calls.push(block.name.slice(PREFIX.length));

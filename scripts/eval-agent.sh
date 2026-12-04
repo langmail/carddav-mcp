@@ -7,10 +7,13 @@
 #
 #   npm run eval:agent -- [path/to/dist/index.js] [runs, default 3]
 #
-# Safety: each case allows only the tools a right answer needs and disallows
-# the other write tools, so a wrong write is recorded as an attempt and denied
-# instead of reaching the address book. The seeded contacts are removed by name
-# before every run and at the end.
+# Safety: the write tools stay visible to the agent, but a PreToolUse hook
+# blocks each write a right answer does not need, so a wrong write is recorded
+# as an attempt and never reaches the address book (a hook's block also beats
+# allow rules in the user's own settings). Case 2 may update any contact the
+# agent picks, so run the eval against an account without contacts you care
+# about. The seeded contacts are removed by name before every run and at the
+# end.
 #
 # Requires: `claude` CLI on PATH, .env populated with CARDDAV_* vars.
 
@@ -54,11 +57,19 @@ allowed=(
 	"$reads,mcp__carddav__update_contact"
 	"$reads"
 )
-disallowed=(
-	"mcp__carddav__create_contact,mcp__carddav__update_contact,mcp__carddav__delete_contact"
-	"mcp__carddav__create_contact,mcp__carddav__delete_contact"
-	"mcp__carddav__create_contact,mcp__carddav__update_contact,mcp__carddav__delete_contact"
+# Writes each case blocks, as a PreToolUse matcher (a regex on the tool name).
+blocked=(
+	"mcp__carddav__(create|update|delete)_contact"
+	"mcp__carddav__(create|delete)_contact"
+	"mcp__carddav__(create|update|delete)_contact"
 )
+
+block_writes() {
+	cat <<JSON
+{"hooks": {"PreToolUse": [{"matcher": "$1", "hooks": [{"type": "command",
+  "command": "echo 'Blocked by the eval: this request must not need this tool.' >&2; exit 2"}]}]}}
+JSON
+}
 
 echo "server: $server"
 failed=0
@@ -72,7 +83,7 @@ for i in 0 1 2; do
 			--mcp-config "$work/mcp.json" --strict-mcp-config \
 			--permission-mode default \
 			--allowedTools "${allowed[$i]}" \
-			--disallowedTools "${disallowed[$i]}" \
+			--settings "$(block_writes "${blocked[$i]}")" \
 			--output-format stream-json --verbose >"$transcript"); then
 			echo "$label: result: error — claude exited non-zero"
 			failed=1

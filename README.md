@@ -150,7 +150,7 @@ Returns:
 
 **Update contact** · Overwrites the fields it is given on an existing contact.
 
-Changes fields of a contact who already exists, including adding or removing a single email or phone; use create_contact only for someone new and delete_contact only to remove the whole contact. Only the fields you pass change, and other vCard properties are kept. `emails` and `phones` replace the whole list: to add one, pass the current list (from list_contacts or get_contact) plus the new entry. Returns the contact's `uid`.
+Changes fields of a contact who already exists, including adding or removing a single email or phone; use create_contact only for someone new and delete_contact only to remove the whole contact. Only the fields you pass change, and other vCard properties are kept. `emails` and `phones` replace the whole list: to add one, pass the current list (from list_contacts or get_contact) plus the new entry; entries are written without labels such as work or home, so the ones kept lose theirs. Returns the contact's `uid`.
 
 Parameters:
 - `uid`: string — Unique identifier of the contact to update, as returned in `uid` by list_contacts

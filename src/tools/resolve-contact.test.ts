@@ -96,6 +96,8 @@ describe("resolveContact", () => {
 				"/dav/contacts/",
 				"missing",
 			),
-		).rejects.toThrow("Contact not found: missing");
+		).rejects.toThrow(
+			"Contact not found: missing. Find the contact's uid with list_contacts.",
+		);
 	});
 });

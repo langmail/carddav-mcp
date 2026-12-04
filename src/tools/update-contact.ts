@@ -31,7 +31,7 @@ export const updateContactDefinition = {
 	title: "Update contact",
 	effect: "overwrites",
 	description:
-		"Changes fields of a contact who already exists, including adding or removing a single email or phone; use create_contact only for someone new and delete_contact only to remove the whole contact. Only the fields you pass change, and other vCard properties are kept. `emails` and `phones` replace the whole list: to add one, pass the current list (from list_contacts or get_contact) plus the new entry. Returns the contact's `uid`.",
+		"Changes fields of a contact who already exists, including adding or removing a single email or phone; use create_contact only for someone new and delete_contact only to remove the whole contact. Only the fields you pass change, and other vCard properties are kept. `emails` and `phones` replace the whole list: to add one, pass the current list (from list_contacts or get_contact) plus the new entry; entries are written without labels such as work or home, so the ones kept lose theirs. Returns the contact's `uid`.",
 	inputSchema: {
 		uid: z
 			.string()
