@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { z } from "zod";
 import { resolveContact } from "./resolve-contact.js";
+import { addressBookUrlSchema, annotationsFor } from "./tool-meta.js";
 import type { ContactName } from "./vcard.js";
 import { updateVCardData } from "./vcard.js";
 
@@ -27,22 +28,57 @@ const nameSchema = z.object({
 
 export const updateContactDefinition = {
 	name: "update_contact",
+	title: "Update contact",
+	effect: "overwrites",
 	description:
-		"Updates an existing contact in the address book specified by its URL. Only provided fields are changed; `emails` and `phones` replace the full list (pass an empty array to clear them, or an empty string to clear `org`, `title`, or `note`). Other vCard properties are preserved.",
+		"Changes fields of a contact who already exists, including adding or removing a single email or phone; use create_contact only for someone new and delete_contact only to remove the whole contact. Only the fields you pass change, and other vCard properties are kept. `emails` and `phones` replace the whole list: to add one, pass the current list (from list_contacts or get_contact) plus the new entry; entries are written without labels such as work or home, so the ones kept lose theirs. Returns the contact's `uid`.",
 	inputSchema: {
 		uid: z
 			.string()
 			.describe(
-				"Unique identifier of the contact to update (obtained from list_contacts)",
+				"Unique identifier of the contact to update, as returned in `uid` by list_contacts",
 			),
-		addressBookUrl: z.string(),
-		fn: z.string().min(1).optional(),
-		name: nameSchema.optional(),
-		emails: z.array(z.string()).optional(),
-		phones: z.array(z.string()).optional(),
-		org: z.string().optional(),
-		title: z.string().optional(),
-		note: z.string().optional(),
+		addressBookUrl: addressBookUrlSchema,
+		fn: z
+			.string()
+			.min(1)
+			.optional()
+			.describe("New formatted display name; omit to keep the current one"),
+		name: nameSchema
+			.optional()
+			.describe(
+				"New structured name parts, replacing the current ones; omit to keep them",
+			),
+		emails: z
+			.array(z.string())
+			.optional()
+			.describe(
+				"The complete new list of email addresses, replacing the current list: include the existing addresses you want to keep. An empty array removes all; omit to keep them",
+			),
+		phones: z
+			.array(z.string())
+			.optional()
+			.describe(
+				"The complete new list of phone numbers, replacing the current list: include the existing numbers you want to keep. An empty array removes all; omit to keep them",
+			),
+		org: z
+			.string()
+			.optional()
+			.describe(
+				"New organization / company; an empty string clears it, omit to keep it",
+			),
+		title: z
+			.string()
+			.optional()
+			.describe(
+				"New job title or role; an empty string clears it, omit to keep it",
+			),
+		note: z
+			.string()
+			.optional()
+			.describe(
+				"New note, replacing the current one; an empty string clears it, omit to keep it",
+			),
 	},
 	returns: "The unique ID of the updated contact",
 } as const;
@@ -51,8 +87,10 @@ export function registerUpdateContact(client: DAVClient, server: McpServer) {
 	server.registerTool(
 		updateContactDefinition.name,
 		{
+			title: updateContactDefinition.title,
 			description: updateContactDefinition.description,
 			inputSchema: updateContactDefinition.inputSchema,
+			annotations: annotationsFor(updateContactDefinition.effect),
 		},
 		async (args: UpdateContactInput) => {
 			const {
