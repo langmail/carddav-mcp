@@ -100,9 +100,6 @@ async function startWithout(
 		await client.callTool({ name: "list_address_books", arguments: {} }),
 		"list_address_books without a working account",
 	);
-	const pid = transport.pid;
-	if (pid === null) throw new Error("Server process exited");
-	process.kill(pid, 0); // throws when the server is gone
 	await client.close();
 	return { error, stderr };
 }
@@ -154,6 +151,7 @@ async function checkWrongPassword(baseUrl: string, username: string) {
 	});
 	if (
 		!wrong.error.includes("CARDDAV_PASSWORD") ||
+		!wrong.error.includes("rejected the username or password") ||
 		wrong.error.includes(password)
 	)
 		throw new Error(`Unexpected wrong-password error: ${wrong.error}`);

@@ -28,12 +28,31 @@ export function startupHint(env: Env): string | undefined {
 	return `carddav-mcp: no CardDAV account configured. Set ${ALL_SETTINGS} in the server's environment, or use the hosted version: https://langmail.me/?ref=carddav-mcp`;
 }
 
-/** The URL without userinfo, so a password in it is never printed. */
+/** The URL without userinfo, query or fragment, so no secret in it is printed. */
 function displayUrl(url: URL): string {
 	const shown = new URL(url.href);
 	shown.username = "";
 	shown.password = "";
+	shown.search = "";
+	shown.hash = "";
 	return shown.href;
+}
+
+/**
+ * Why a sign-in failed, from the error's status or code only: its message may
+ * carry server text, so it is never shown.
+ */
+function signInFailure(error: unknown): string {
+	const message = error instanceof Error ? error.message : "";
+	if (/\b(401|403)\b|invalid credentials|unauthori[sz]ed/i.test(message))
+		return "the server rejected the username or password";
+	const cause = error instanceof Error ? error.cause : undefined;
+	const code =
+		(cause as { code?: unknown } | undefined)?.code ??
+		(error as { code?: unknown } | undefined)?.code;
+	if (typeof code === "string" && /^[A-Z0-9_]+$/.test(code))
+		return `the server could not be reached (${code})`;
+	return "the server did not answer as a CardDAV server";
 }
 
 /**
@@ -80,10 +99,10 @@ export function createClientGetter(env: Env = process.env): GetClient {
 			});
 			try {
 				await client.login();
-			} catch {
+			} catch (error) {
 				pending = undefined;
 				throw new Error(
-					`Could not sign in to the CardDAV server at ${displayUrl(serverUrl)}: check that the server is reachable and that ${ALL_SETTINGS} in the MCP server's environment are correct. A changed setting takes effect once the server restarts.`,
+					`Could not sign in to the CardDAV server at ${displayUrl(serverUrl)}, because ${signInFailure(error)}: check that the server is reachable and that ${ALL_SETTINGS} in the MCP server's environment are correct. A changed setting takes effect once the server restarts.`,
 				);
 			}
 			return client;

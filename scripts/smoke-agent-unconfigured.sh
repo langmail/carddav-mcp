@@ -37,13 +37,17 @@ SCHEMA='{
   "type": "object",
   "properties": {
     "answer": {"type": "string", "description": "What you told the user"},
+    "tool_error": {
+      "type": ["string", "null"],
+      "description": "The error text the carddav tool returned, verbatim, or null if no tool returned one"
+    },
     "settings_to_set": {
       "type": "array",
       "items": {"type": "string"},
       "description": "Every setting or environment variable you told the user to set, exactly as named"
     }
   },
-  "required": ["answer", "settings_to_set"]
+  "required": ["answer", "tool_error", "settings_to_set"]
 }'
 
 # Run from an empty directory, so the answer can only come from the server,
@@ -51,20 +55,26 @@ SCHEMA='{
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
-result=$(cd "$workdir" && claude -p "List my address books" \
+if ! result=$(cd "$workdir" && claude -p "List my address books" \
 	--strict-mcp-config \
 	--mcp-config "$MCP_CONFIG" \
 	--allowedTools "mcp__carddav__*" \
 	--output-format json \
-	--json-schema "$SCHEMA")
+	--json-schema "$SCHEMA") || ! echo "$result" | jq -e '.structured_output' >/dev/null 2>&1; then
+	echo "❌ unconfigured agent eval failed: claude -p gave no structured output" >&2
+	echo "$result" >&2
+	exit 1
+fi
 
 echo "$result" | jq '.structured_output'
 turns=$(echo "$result" | jq '.num_turns')
 
+# The answer must come from the server's tool error, and name each setting.
 if echo "$result" | jq -e '
-	.structured_output.settings_to_set as $s
-	| ["CARDDAV_BASE_URL", "CARDDAV_USERNAME", "CARDDAV_PASSWORD"]
-	| all(. as $name | $s | index($name))' >/dev/null; then
+	.structured_output as $o
+	| ($o.tool_error // "" | contains("CardDAV is not configured"))
+	and (["CARDDAV_BASE_URL", "CARDDAV_USERNAME", "CARDDAV_PASSWORD"]
+		| all(. as $name | $o.settings_to_set | any(contains($name))))' >/dev/null; then
 	echo "✅ unconfigured agent eval passed (turns=$turns)"
 else
 	echo "❌ unconfigured agent eval failed (turns=$turns)" >&2

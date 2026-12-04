@@ -94,6 +94,34 @@ describe("createClientGetter", () => {
 		expect(error.message).not.toContain("urlpw");
 	});
 
+	test("says why the sign-in failed without the error's text", async () => {
+		const unreachable = Object.assign(new Error("fetch failed"), {
+			cause: Object.assign(new Error("getaddrinfo"), { code: "ENOTFOUND" }),
+		});
+		const cases: Array<[Error, string]> = [
+			[
+				new Error("Invalid credentials: PROPFIND https://dav.example.com/ 401"),
+				"because the server rejected the username or password",
+			],
+			[unreachable, "because the server could not be reached (ENOTFOUND)"],
+			[
+				new Error("cannot find principalUrl"),
+				"because the server did not answer as a CardDAV server",
+			],
+		];
+		for (const [cause, reason] of cases) {
+			login.mockRejectedValueOnce(cause);
+			const getClient = createClientGetter({
+				...configured,
+				CARDDAV_BASE_URL: "https://dav.example.com/carddav?token=t0k3n",
+			});
+			const error = (await getClient().catch((e: Error) => e)) as Error;
+			expect(error.message).toContain(reason);
+			expect(error.message).not.toContain("t0k3n");
+			expect(error.message).not.toContain(cause.message);
+		}
+	});
+
 	test("retries a failed login on the next call", async () => {
 		login.mockRejectedValueOnce(new Error("ECONNREFUSED"));
 		login.mockResolvedValueOnce(undefined);
