@@ -85,8 +85,8 @@ describe("MCP Server Console Output", () => {
 		vi.mocked(getContact.registerGetContact).mockImplementation(
 			() => undefined,
 		);
-		vi.mocked(listAddressBooks.registerListAddressBooks).mockResolvedValue(
-			undefined,
+		vi.mocked(listAddressBooks.registerListAddressBooks).mockImplementation(
+			() => undefined,
 		);
 		vi.mocked(listContacts.registerListContacts).mockImplementation(
 			() => undefined,

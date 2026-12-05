@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import { AddressBooks } from "./address-books.js";
 import { registerListContacts } from "./list-contacts.js";
 
 type ToolHandler = (params: {
@@ -26,7 +27,11 @@ function makeServer() {
 
 function run(client: unknown, addressBookUrl = BOOK) {
 	const { server, getHandler } = makeServer();
-	registerListContacts(client as DAVClient, server);
+	registerListContacts(
+		client as DAVClient,
+		server,
+		new AddressBooks([{ url: addressBookUrl }]),
+	);
 	const handler = getHandler();
 	if (!handler) throw new Error("handler not registered");
 	return handler({ addressBookUrl });

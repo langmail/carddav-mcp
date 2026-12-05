@@ -1,7 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import { AddressBooks } from "./address-books.js";
 import { registerCreateContact } from "./create-contact.js";
+
+const books = new AddressBooks([{ url: "/dav/contacts/" }]);
 
 type ToolHandler = (params: {
 	addressBookUrl: string;
@@ -28,13 +31,29 @@ function makeServer() {
 }
 
 describe("registerCreateContact", () => {
+	test("passes the address book URL on as listed, not as given", async () => {
+		const mockClient = {
+			createVCard: vi.fn().mockResolvedValue({ ok: true, status: 201 }),
+		};
+
+		const { server, getHandler } = makeServer();
+		registerCreateContact(mockClient as unknown as DAVClient, server, books);
+		const handler = getHandler();
+		if (!handler) throw new Error("handler not registered");
+
+		await handler({ addressBookUrl: "/dav/contacts", fn: "Ada Example" });
+		expect(mockClient.createVCard).toHaveBeenCalledWith(
+			expect.objectContaining({ addressBook: { url: "/dav/contacts/" } }),
+		);
+	});
+
 	test("creates a vCard named <uid>.vcf and returns the uid", async () => {
 		const mockClient = {
 			createVCard: vi.fn().mockResolvedValue({ ok: true, status: 201 }),
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -65,7 +84,7 @@ describe("registerCreateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -89,7 +108,7 @@ describe("registerCreateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 

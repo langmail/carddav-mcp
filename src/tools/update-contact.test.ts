@@ -1,7 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import { AddressBooks } from "./address-books.js";
 import { registerUpdateContact } from "./update-contact.js";
+
+const books = new AddressBooks([{ url: "/dav/contacts/" }]);
 
 vi.mock("./fetch-cards.js", () => ({
 	fetchCards: vi.fn().mockResolvedValue([]),
@@ -54,7 +57,7 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -84,7 +87,7 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -105,7 +108,7 @@ describe("registerUpdateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerUpdateContact(mockClient as unknown as DAVClient, server);
+		registerUpdateContact(mockClient as unknown as DAVClient, server, books);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
