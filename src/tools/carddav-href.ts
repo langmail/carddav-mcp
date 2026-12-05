@@ -9,3 +9,15 @@ export function hrefFor(addressBookUrl: string, uid: string): string {
 		: `${addressBookUrl}/`;
 	return `${base}${uid}.vcf`;
 }
+
+const safeDecode = (path: string) => {
+	try {
+		return decodeURIComponent(path);
+	} catch {
+		return path;
+	}
+};
+
+/** The decoded path of `href` resolved against `base`, without trailing slashes. */
+export const pathOf = (href: string, base: string) =>
+	safeDecode(new URL(href, base).pathname).replace(/\/+$/, "");

@@ -47,5 +47,5 @@ export function effectLine(effect: ToolEffect): string {
 export const addressBookUrlSchema = z
 	.string()
 	.describe(
-		"URL of the address book, exactly as returned in `url` by list_address_books",
+		"URL of the address book, exactly as returned in `url` by list_address_books; any other URL is rejected",
 	);

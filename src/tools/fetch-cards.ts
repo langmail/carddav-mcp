@@ -1,15 +1,5 @@
 import type { DAVClient, DAVVCard } from "tsdav";
-
-const safeDecode = (path: string) => {
-	try {
-		return decodeURIComponent(path);
-	} catch {
-		return path;
-	}
-};
-
-const pathOf = (href: string, base: string) =>
-	safeDecode(new URL(href, base).pathname).replace(/\/+$/, "");
+import { pathOf } from "./carddav-href.js";
 
 // A server without getcontenttype reports it in a 404 propstat, which tsdav
 // merges into props as {}, so only a string counts as a reported type; a

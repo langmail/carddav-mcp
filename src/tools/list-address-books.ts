@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
+import type { AddressBooks } from "./address-books.js";
 import { annotationsFor } from "./tool-meta.js";
 
 export const listAddressBooksDefinition = {
@@ -13,15 +13,13 @@ export const listAddressBooksDefinition = {
 		"List of all available address books, each with `url` and optionally `displayName`",
 } as const;
 
-export async function registerListAddressBooks(
-	client: DAVClient,
+export function registerListAddressBooks(
 	server: McpServer,
+	addressBooks: AddressBooks,
 ) {
-	const addressBooks = await client.fetchAddressBooks();
-	const data = addressBooks.map((book) => ({
-		...(typeof book.displayName === "string" &&
-			book.displayName !== "" && { displayName: book.displayName }),
-		url: book.url,
+	const data = addressBooks.list.map(({ displayName, url }) => ({
+		...(displayName !== undefined && { displayName }),
+		url,
 	}));
 
 	server.registerTool(

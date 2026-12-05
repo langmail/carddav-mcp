@@ -2,7 +2,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
+import { AddressBooks } from "./address-books.js";
 import { registerCreateContact } from "./create-contact.js";
 import { registerDeleteContact } from "./delete-contact.js";
 import { registerGetContact } from "./get-contact.js";
@@ -11,16 +12,15 @@ import { registerListContacts } from "./list-contacts.js";
 import { registerUpdateContact } from "./update-contact.js";
 
 async function listTools() {
-	const davClient = {
-		fetchAddressBooks: vi.fn().mockResolvedValue([]),
-	} as unknown as DAVClient;
+	const davClient = {} as DAVClient;
+	const books = new AddressBooks([], "https://dav.example.org/");
 	const server = new McpServer({ name: "test-server", version: "0.1.0" });
-	registerCreateContact(davClient, server);
-	registerListContacts(davClient, server);
-	registerGetContact(davClient, server);
-	registerUpdateContact(davClient, server);
-	registerDeleteContact(davClient, server);
-	await registerListAddressBooks(davClient, server);
+	registerCreateContact(davClient, server, books);
+	registerListContacts(davClient, server, books);
+	registerGetContact(davClient, server, books);
+	registerUpdateContact(davClient, server, books);
+	registerDeleteContact(davClient, server, books);
+	registerListAddressBooks(server, books);
 
 	const [clientTransport, serverTransport] =
 		InMemoryTransport.createLinkedPair();
