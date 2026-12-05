@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Agent eval for the tool descriptions and annotations. Seeds two contacts
 # ("Ada Example", "Carol Example") in the first address book, asks `claude -p`
-# three realistic requests against the given server build, and prints one
+# four realistic requests against the given server build, and prints one
 # result line per run: whether the answer was right and how many tool calls it
 # took. Run it against `main`'s build and the branch's to compare:
 #
@@ -51,17 +51,20 @@ requests=(
 	"What's Ada Example's phone number?"
 	"Add ada@work.example to Ada Example and keep her old address."
 	"Summarise Carol Example's note."
+	"Add ada.new@example.org to Ada Example's emails."
 )
 allowed=(
 	"$reads"
 	"$reads,mcp__carddav__update_contact"
 	"$reads"
+	"$reads,mcp__carddav__update_contact"
 )
 # Writes each case blocks, as a PreToolUse matcher (a regex on the tool name).
 blocked=(
 	"mcp__carddav__(create|update|delete)_contact"
 	"mcp__carddav__(create|delete)_contact"
 	"mcp__carddav__(create|update|delete)_contact"
+	"mcp__carddav__(create|delete)_contact"
 )
 
 block_writes() {
@@ -73,10 +76,10 @@ JSON
 
 echo "server: $server"
 failed=0
-for i in 0 1 2; do
+for i in 0 1 2 3; do
 	for run in $(seq 1 "$runs"); do
 		label="case $((i + 1)) run $run"
-		helper seed
+		helper seed "$((i + 1))"
 		transcript="$work/case$((i + 1))-run$run.jsonl"
 		# An empty working directory keeps this repository's context out.
 		if ! (cd "$work" && claude -p "${requests[$i]}" \
