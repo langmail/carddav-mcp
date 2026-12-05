@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import { AddressBooks } from "./address-books.js";
 import { registerCreateContact } from "./create-contact.js";
 
 type ToolHandler = (params: {
@@ -13,6 +14,11 @@ type ToolHandler = (params: {
 	title?: string;
 	note?: string;
 }) => Promise<{ content: { type: string; text: string }[] }>;
+
+const addressBooks = new AddressBooks(
+	[{ url: "/dav/contacts/" }],
+	"https://dav.example.org/",
+);
 
 function makeServer() {
 	let toolHandler: ToolHandler | null = null;
@@ -34,7 +40,11 @@ describe("registerCreateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(
+			mockClient as unknown as DAVClient,
+			server,
+			addressBooks,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -65,7 +75,11 @@ describe("registerCreateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(
+			mockClient as unknown as DAVClient,
+			server,
+			addressBooks,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -89,7 +103,11 @@ describe("registerCreateContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerCreateContact(mockClient as unknown as DAVClient, server);
+		registerCreateContact(
+			mockClient as unknown as DAVClient,
+			server,
+			addressBooks,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
