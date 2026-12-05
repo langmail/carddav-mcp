@@ -10,8 +10,8 @@
 # Safety: the write tools stay visible to the agent, but a PreToolUse hook
 # blocks each write a right answer does not need, so a wrong write is recorded
 # as an attempt and never reaches the address book (a hook's block also beats
-# allow rules in the user's own settings). Case 2 may update any contact the
-# agent picks, so run the eval against an account without contacts you care
+# allow rules in the user's own settings). Cases 2 and 4 may update any contact
+# the agent picks, so run the eval against an account without contacts you care
 # about. The seeded contacts are removed by name before every run and at the
 # end.
 #

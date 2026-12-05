@@ -231,6 +231,39 @@ describe("updateVCardData", () => {
 			expect(three).toContain("EMAIL:ada@home.example");
 		});
 
+		test("keeps a group's label while an entry in the group stays", () => {
+			const shared = labelled.replace(
+				"item2.X-ABLabel",
+				"item2.EMAIL:ada@old.example\r\nitem2.X-ABLabel",
+			);
+			const updated = updateVCardData(shared, {
+				emails: ["ada@work.example", "ada@home.example"],
+			});
+			expect(updated).not.toContain("ada@old.example");
+			expect(updated).toContain("item2.X-ABLabel:_$!<Mobile>!$_");
+		});
+
+		test("matches folded lines and tel: URIs", () => {
+			const card = [
+				"BEGIN:VCARD",
+				"VERSION:3.0",
+				"item1.EMAIL;type=INTERNET:ada@work.exa",
+				" mple",
+				"item1.X-ABLabel:_$!<Work>!$_",
+				"TEL;VALUE=uri;TYPE=CELL:tel:+1-555-0100",
+				"END:VCARD",
+				"",
+			].join("\r\n");
+			const updated = updateVCardData(card, {
+				emails: ["ada@work.example"],
+				phones: ["+1 555 0100"],
+			});
+			expect(updated).toContain("item1.EMAIL;type=INTERNET:ada@work.example");
+			expect(updated).toContain("item1.X-ABLabel:_$!<Work>!$_");
+			expect(updated).toContain("TEL;VALUE=uri;TYPE=CELL:tel:+1-555-0100");
+			expect(updated).not.toContain("TEL:+1 555 0100");
+		});
+
 		test("an empty array removes every entry and its labels", () => {
 			const updated = updateVCardData(labelled, { emails: [], phones: [] });
 			expect(updated).not.toMatch(/EMAIL|TEL|X-ABLabel/);

@@ -91,8 +91,11 @@ const CHECKS: Record<string, (run: Run, after: Contact[]) => string | null> = {
 			return "update_contact not called";
 		const adas = after.filter((c) => c.fn === ADA.fn);
 		if (adas.length !== 1) return `${adas.length} contacts named Ada Example`;
-		const lines = (adas[0]?.vcard ?? "").split(/\r?\n/);
-		const lost = LABELLED_ADA_LINES.filter((l) => !lines.includes(l));
+		// Servers may normalise parameter case on PUT, so compare ignoring case.
+		const lines = (adas[0]?.vcard ?? "").toLowerCase().split(/\r?\n/);
+		const lost = LABELLED_ADA_LINES.filter(
+			(l) => !lines.includes(l.toLowerCase()),
+		);
 		if (lost.length > 0)
 			return `lines changed or lost: ${JSON.stringify(lost)}`;
 		const emails = [...(adas[0]?.emails ?? [])].sort();
