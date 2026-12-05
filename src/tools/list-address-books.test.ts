@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import { fetchAddressBooks } from "./address-books.js";
 import { registerListAddressBooks } from "./list-address-books.js";
 
 type ToolHandler = () => Promise<{
@@ -30,7 +31,10 @@ describe("registerListAddressBooks", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		await registerListAddressBooks(mockClient as unknown as DAVClient, server);
+		registerListAddressBooks(
+			await fetchAddressBooks(mockClient as unknown as DAVClient),
+			server,
+		);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 

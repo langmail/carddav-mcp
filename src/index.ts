@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { DAVClient } from "tsdav";
 
+import { type AddressBooks, fetchAddressBooks } from "./tools/address-books.js";
 import { registerCreateContact } from "./tools/create-contact.js";
 import { registerDeleteContact } from "./tools/delete-contact.js";
 import { registerGetContact } from "./tools/get-contact.js";
@@ -28,19 +29,21 @@ async function main() {
 	});
 
 	// Test connection on startup
+	let addressBooks: AddressBooks;
 	try {
 		await client.login();
+		addressBooks = await fetchAddressBooks(client);
 	} catch (error) {
 		console.error("❌ Failed to connect to CardDAV server:", error);
 		process.exit(1);
 	}
 
-	registerCreateContact(client, server);
-	registerListContacts(client, server);
-	registerGetContact(client, server);
-	registerUpdateContact(client, server);
-	registerDeleteContact(client, server);
-	await registerListAddressBooks(client, server);
+	registerCreateContact(client, server, addressBooks);
+	registerListContacts(client, server, addressBooks);
+	registerGetContact(client, server, addressBooks);
+	registerUpdateContact(client, server, addressBooks);
+	registerDeleteContact(client, server, addressBooks);
+	registerListAddressBooks(addressBooks, server);
 
 	// Start receiving messages on stdin and sending messages on stdout
 	const transport = new StdioServerTransport();
