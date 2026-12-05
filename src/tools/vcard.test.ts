@@ -162,6 +162,120 @@ describe("updateVCardData", () => {
 		expect(updated).toContain("NOTE:hi\r\nEND:VCARD");
 	});
 
+	describe("keeps the labels on emails and phones that stay", () => {
+		const labelled = [
+			"BEGIN:VCARD",
+			"VERSION:3.0",
+			"UID:u2",
+			"FN:Ada Example",
+			"item1.EMAIL;type=INTERNET:ada@work.example",
+			"item1.X-ABLabel:_$!<Work>!$_",
+			"EMAIL;TYPE=HOME:ada@home.example",
+			"item2.TEL;type=CELL;type=pref:+1 (555) 010-0000",
+			"item2.X-ABLabel:_$!<Mobile>!$_",
+			"TEL;TYPE=WORK:+1 555 0199",
+			"END:VCARD",
+			"",
+		].join("\r\n");
+
+		test("adding an email keeps the existing lines and adds a plain one", () => {
+			const updated = updateVCardData(labelled, {
+				emails: ["ada@work.example", "ada@home.example", "ada.new@example.org"],
+			});
+			expect(updated).toBe(
+				labelled.replace("END:VCARD", "EMAIL:ada.new@example.org\r\nEND:VCARD"),
+			);
+		});
+
+		test("removing an email drops its group's label too", () => {
+			const updated = updateVCardData(labelled, {
+				emails: ["ada@home.example"],
+			});
+			expect(updated).not.toContain("item1.");
+			expect(updated).toContain("EMAIL;TYPE=HOME:ada@home.example");
+			expect(updated).toContain("item2.X-ABLabel:_$!<Mobile>!$_");
+		});
+
+		test("removing a phone keeps the other phone's parameters", () => {
+			const updated = updateVCardData(labelled, {
+				phones: ["+15550100000"],
+			});
+			expect(updated).toContain(
+				"item2.TEL;type=CELL;type=pref:+1 (555) 010-0000",
+			);
+			expect(updated).toContain("item2.X-ABLabel:_$!<Mobile>!$_");
+			expect(updated).not.toContain("0199");
+			expect(updated).not.toContain("TEL:");
+		});
+
+		test("matches emails ignoring case and surrounding spaces", () => {
+			const updated = updateVCardData(labelled, {
+				emails: [" ADA@Work.Example ", "ada@home.example"],
+			});
+			expect(updated).toBe(labelled);
+		});
+
+		test("matches each existing line at most once", () => {
+			const twice = labelled.replace(
+				"END:VCARD",
+				"EMAIL;TYPE=HOME:ada@home.example\r\nEND:VCARD",
+			);
+			const one = updateVCardData(twice, {
+				emails: ["ada@work.example", "ada@home.example"],
+			});
+			expect(one.match(/ada@home\.example/g)).toHaveLength(1);
+			const three = updateVCardData(labelled, {
+				emails: ["ada@work.example", "ada@home.example", "ada@home.example"],
+			});
+			expect(three).toContain("EMAIL;TYPE=HOME:ada@home.example");
+			expect(three).toContain("EMAIL:ada@home.example");
+		});
+
+		test("keeps a group's label while an entry in the group stays", () => {
+			const shared = labelled.replace(
+				"item2.X-ABLabel",
+				"item2.EMAIL:ada@old.example\r\nitem2.X-ABLabel",
+			);
+			const updated = updateVCardData(shared, {
+				emails: ["ada@work.example", "ada@home.example"],
+			});
+			expect(updated).not.toContain("ada@old.example");
+			expect(updated).toContain("item2.X-ABLabel:_$!<Mobile>!$_");
+		});
+
+		test("matches folded lines and tel: URIs", () => {
+			const card = [
+				"BEGIN:VCARD",
+				"VERSION:3.0",
+				"item1.EMAIL;type=INTERNET:ada@work.exa",
+				" mple",
+				"item1.X-ABLabel:_$!<Work>!$_",
+				"TEL;VALUE=uri;TYPE=CELL:tel:+1-555-0100",
+				"END:VCARD",
+				"",
+			].join("\r\n");
+			const updated = updateVCardData(card, {
+				emails: ["ada@work.example"],
+				phones: ["+1 555 0100"],
+			});
+			expect(updated).toContain("item1.EMAIL;type=INTERNET:ada@work.example");
+			expect(updated).toContain("item1.X-ABLabel:_$!<Work>!$_");
+			expect(updated).toContain("TEL;VALUE=uri;TYPE=CELL:tel:+1-555-0100");
+			expect(updated).not.toContain("TEL:+1 555 0100");
+		});
+
+		test("an empty array removes every entry and its labels", () => {
+			const updated = updateVCardData(labelled, { emails: [], phones: [] });
+			expect(updated).not.toMatch(/EMAIL|TEL|X-ABLabel/);
+		});
+
+		test("leaving the lists out keeps them", () => {
+			expect(updateVCardData(labelled, { note: "hi" })).toBe(
+				labelled.replace("END:VCARD", "NOTE:hi\r\nEND:VCARD"),
+			);
+		});
+	});
+
 	test("throws on data without END:VCARD", () => {
 		expect(() => updateVCardData("BEGIN:VCARD\r\nUID:u1", { fn: "x" })).toThrow(
 			/END:VCARD/,
