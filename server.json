@@ -36,6 +36,14 @@
 					"isRequired": true,
 					"format": "string",
 					"isSecret": true
+				},
+				{
+					"name": "CARDDAV_ALLOW_HTTP",
+					"description": "Set to true to allow an http:// CARDDAV_BASE_URL on a host other than loopback, which sends the password unencrypted",
+					"isRequired": false,
+					"format": "boolean",
+					"default": "false",
+					"isSecret": false
 				}
 			]
 		}

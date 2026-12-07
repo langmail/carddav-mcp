@@ -11,6 +11,7 @@ import { registerGetContact } from "./tools/get-contact.js";
 import { registerListAddressBooks } from "./tools/list-address-books.js";
 import { registerListContacts } from "./tools/list-contacts.js";
 import { registerUpdateContact } from "./tools/update-contact.js";
+import { insecureUrlError, postQuantumWarning } from "./transport-security.js";
 
 const server = new McpServer({
 	name: "carddav-mcp",
@@ -18,7 +19,17 @@ const server = new McpServer({
 });
 
 async function main() {
+	const warning = postQuantumWarning(process.versions);
+	if (warning) console.error(warning);
+
 	const serverUrl = process.env.CARDDAV_BASE_URL || "";
+	const urlError = insecureUrlError(serverUrl, process.env.CARDDAV_ALLOW_HTTP);
+	if (urlError) {
+		console.error(urlError);
+		process.exit(1);
+		return;
+	}
+
 	const client = new DAVClient({
 		serverUrl,
 		credentials: {
