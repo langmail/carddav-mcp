@@ -1,3 +1,10 @@
+## [1.1.2](https://github.com/langmail/carddav-mcp/compare/v1.1.1...v1.1.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **update-contact:** keep the labels on emails and phones that stay ([#72](https://github.com/langmail/carddav-mcp/issues/72)) ([95a16e0](https://github.com/langmail/carddav-mcp/commit/95a16e0709f61918d98c56efa01139d62334857a)), closes [#65](https://github.com/langmail/carddav-mcp/issues/65)
+
 ## [1.1.1](https://github.com/langmail/carddav-mcp/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 
