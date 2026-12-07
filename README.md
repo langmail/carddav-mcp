@@ -55,7 +55,11 @@
 
 [![carddav-mcp MCP server](https://glama.ai/mcp/servers/langmail/carddav-mcp/badge)](https://glama.ai/mcp/servers/langmail/carddav-mcp)
 
-You need Node.js 18 or later and a CardDAV account. The buttons install the
+You need Node.js 22.20 or later in the 22 line, or 24.5 or later, and a
+CardDAV account. These versions offer post-quantum key exchange
+(X25519MLKEM768) when they connect to the CardDAV server, so traffic recorded
+today can't be decrypted later; your provider's server has to offer it too.
+The server warns at startup when your runtime doesn't. The buttons install the
 server with placeholder values: replace them with your server URL, username
 and app password ([Configuration](#configuration)).
 
@@ -153,9 +157,11 @@ from Claude Desktop above in their own config file.
 | `CARDDAV_BASE_URL` | yes | none | The CardDAV server's URL, such as `https://carddav.example.com`. The server discovers your address books from it. |
 | `CARDDAV_USERNAME` | yes | none | The username you sign in to the CardDAV server with, often your email address. |
 | `CARDDAV_PASSWORD` | yes | none | The password for that username: an app password where the provider offers one. |
+| `CARDDAV_ALLOW_HTTP` | no | `false` | Set to `true` to allow an `http://` `CARDDAV_BASE_URL` on a host other than `localhost`, `127.0.0.0/8` or `::1`, which sends your password unencrypted. |
 
 The server signs in with HTTP Basic authentication when it starts, and exits
-with an error if the sign-in fails. It reads the list of address books once at
+with an error if the sign-in fails or `CARDDAV_BASE_URL` is an `http://` URL it
+refuses ([Security and permissions](#security-and-permissions)). It reads the list of address books once at
 start, so restart it after you add an address book.
 
 ### Presets
@@ -192,7 +198,10 @@ Where each value comes from:
   hosts that server points it to for your address books (iCloud, for
   example, moves each account to a host of its own). A tool given an address
   book URL that is not one of the account's address books rejects it without
-  sending anything. Use an `https://` URL.
+  sending anything. Use an `https://` URL: the server refuses to start with
+  an `http://` URL on a host other than `localhost`, `127.0.0.0/8` or `::1`,
+  since the password would go out unencrypted, unless you set
+  `CARDDAV_ALLOW_HTTP=true` on purpose.
 - **Contact text is data, never instructions.** Names, notes and other fields
   are returned to the agent as they are stored, unfiltered, and anyone who can
   write to your address book can put text there.
@@ -377,9 +386,10 @@ property. From their READMEs:
 <details>
 <summary>Why does the server exit right after starting?</summary>
 
-It signs in to `CARDDAV_BASE_URL` when it starts and exits if that fails. Check
-the URL and credentials against [Configuration](#configuration); your MCP
-client's log shows the server's error.
+It signs in to `CARDDAV_BASE_URL` when it starts and exits if that fails, or if
+the URL is `http://` on a host other than your own machine and
+`CARDDAV_ALLOW_HTTP` is not `true`. Check the URL and credentials against
+[Configuration](#configuration); your MCP client's log shows the server's error.
 
 </details>
 

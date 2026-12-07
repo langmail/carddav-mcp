@@ -10,6 +10,11 @@ vi.mock("./tools/get-contact.js");
 vi.mock("./tools/list-address-books.js");
 vi.mock("./tools/list-contacts.js");
 vi.mock("./tools/update-contact.js");
+// The runtime's own TLS library must not decide whether this test passes.
+vi.mock("./transport-security.js", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./transport-security.js")>()),
+	postQuantumWarning: () => undefined,
+}));
 
 describe("MCP Server Console Output", () => {
 	let consoleLogSpy: ReturnType<typeof vi.spyOn>;
