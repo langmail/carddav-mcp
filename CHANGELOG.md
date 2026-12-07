@@ -1,3 +1,11 @@
+## [1.1.1](https://github.com/langmail/carddav-mcp/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** raise tsdav to 2.5.2 and tsx to 4.23.15 so npm run dev starts ([#73](https://github.com/langmail/carddav-mcp/issues/73)) ([65eb96d](https://github.com/langmail/carddav-mcp/commit/65eb96dc42012c94de8300c79aba9cdf5f095d8a)), closes [#71](https://github.com/langmail/carddav-mcp/issues/71)
+* **tools:** send credentials only to the account's own address books ([#69](https://github.com/langmail/carddav-mcp/issues/69)) ([b34df94](https://github.com/langmail/carddav-mcp/commit/b34df949c9fe82eff3424d3cd5ce4103ae528a8e)), closes [#63](https://github.com/langmail/carddav-mcp/issues/63)
+
 # [1.1.0](https://github.com/langmail/carddav-mcp/compare/v1.0.1...v1.1.0) (2026-12-04)
 
 
