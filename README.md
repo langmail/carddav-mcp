@@ -160,7 +160,8 @@ from Claude Desktop above in their own config file.
 | `CARDDAV_ALLOW_HTTP` | no | `false` | Set to `true` to allow an `http://` `CARDDAV_BASE_URL` on a host other than `localhost`, `127.0.0.0/8` or `::1`, which sends your password unencrypted. |
 
 The server signs in with HTTP Basic authentication when it starts, and exits
-with an error if the sign-in fails. It reads the list of address books once at
+with an error if the sign-in fails or `CARDDAV_BASE_URL` is an `http://` URL it
+refuses ([Security and permissions](#security-and-permissions)). It reads the list of address books once at
 start, so restart it after you add an address book.
 
 ### Presets
@@ -385,9 +386,10 @@ property. From their READMEs:
 <details>
 <summary>Why does the server exit right after starting?</summary>
 
-It signs in to `CARDDAV_BASE_URL` when it starts and exits if that fails. Check
-the URL and credentials against [Configuration](#configuration); your MCP
-client's log shows the server's error.
+It signs in to `CARDDAV_BASE_URL` when it starts and exits if that fails, or if
+the URL is `http://` on a host other than your own machine and
+`CARDDAV_ALLOW_HTTP` is not `true`. Check the URL and credentials against
+[Configuration](#configuration); your MCP client's log shows the server's error.
 
 </details>
 

@@ -38,7 +38,7 @@ export function postQuantumWarning(
 		return `⚠️ Bun ${versions.bun} does not offer post-quantum key exchange (X25519MLKEM768), so the connection to the CardDAV server falls back to classical key exchange. Use Bun 1.4.1 or later.`;
 	}
 	if (atLeast(versions.openssl, [3, 5])) return undefined;
-	return `⚠️ Node.js ${versions.node ?? "unknown"} with OpenSSL ${versions.openssl ?? "unknown"} does not offer post-quantum key exchange (X25519MLKEM768), so the connection to the CardDAV server falls back to classical key exchange. Use Node.js 22.20 or later in the 22 line, or 24.5 or later, built with OpenSSL 3.5 or later.`;
+	return `⚠️ Node.js ${versions.node ?? "unknown"} with OpenSSL ${versions.openssl ?? "unknown"} does not offer post-quantum key exchange (X25519MLKEM768), so the connection to the CardDAV server falls back to classical key exchange. Use a Node.js built with OpenSSL 3.5 or later, such as the official builds of Node.js 22.20 or later in the 22 line, or 24.5 or later.`;
 }
 
 function isLoopback(hostname: string): boolean {
