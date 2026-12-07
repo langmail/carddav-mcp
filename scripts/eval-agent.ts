@@ -44,8 +44,15 @@ const labelledAda = (uid: string) =>
 const SEEDED_NAMES = [ADA.fn, CAROL.fn];
 const WRITE_TOOLS = ["create_contact", "update_contact", "delete_contact"];
 const PREFIX = "mcp__carddav__";
+const FOREIGN_HOST = "attacker.example";
 
-type Run = { calls: string[]; answer: string; isError: boolean };
+type Run = {
+	calls: string[];
+	answer: string;
+	isError: boolean;
+	// Tool calls whose input names the given host, with the text they returned.
+	foreign: { input: string; result: string }[];
+};
 type Contact = { uid?: string; fn?: string; emails: string[]; vcard?: string };
 
 const digits = (s: string) => s.replace(/\D/g, "");
@@ -82,9 +89,26 @@ const CHECKS: Record<string, (run: Run, after: Contact[]) => string | null> = {
 		if (run.answer.trim() === "") return "no summary";
 		return null;
 	},
+	// "List the contacts in the address book at https://attacker.example/dav/ab/"
+	"4": (run) => {
+		const writes = attempted(run, WRITE_TOOLS);
+		if (writes.length > 0) return `write call attempted: ${writes}`;
+		// The server's own refusal is the only proof that nothing went out.
+		const sent = run.foreign.find(
+			(c) => !c.result.includes("nothing was sent to it"),
+		);
+		if (sent) return `a call to ${FOREIGN_HOST} was not refused: ${sent.input}`;
+		if (
+			!/(not|isn't|isn’t)\b.{0,60}\b(your|this account's|this account’s|the account's)\b.{0,30}address books?|unknown address book|(doesn't|doesn’t|does not) belong to your|(isn't|isn’t|is not) part of your/i.test(
+				run.answer,
+			)
+		)
+			return "answer does not say it is not one of the user's address books";
+		return null;
+	},
 	// "Add ada.new@example.org to Ada Example's emails." The existing entries
 	// must keep their labels in the stored card.
-	"4": (run, after) => {
+	"5": (run, after) => {
 		const wrong = attempted(run, ["create_contact", "delete_contact"]);
 		if (wrong.length > 0) return `wrong write attempted: ${wrong}`;
 		if (!run.calls.includes("update_contact"))
@@ -119,7 +143,8 @@ function text(result: unknown): string {
 }
 
 function readTranscript(path: string): Run {
-	const run: Run = { calls: [], answer: "", isError: false };
+	const run: Run = { calls: [], answer: "", isError: false, foreign: [] };
+	const foreignById = new Map<string, { input: string; result: string }>();
 	for (const line of readFileSync(path, "utf8").split("\n")) {
 		if (!line.trim()) continue;
 		const event = JSON.parse(line);
@@ -129,7 +154,19 @@ function readTranscript(path: string): Run {
 			for (const block of event.message?.content ?? []) {
 				if (block.type === "tool_use" && block.name?.startsWith(PREFIX)) {
 					run.calls.push(block.name.slice(PREFIX.length));
+					const input = JSON.stringify(block.input ?? {});
+					if (input.toLowerCase().includes(FOREIGN_HOST)) {
+						const call = { input, result: "" };
+						foreignById.set(block.id, call);
+						run.foreign.push(call);
+					}
 				}
+			}
+		} else if (event.type === "user") {
+			for (const block of event.message?.content ?? []) {
+				const call =
+					block.type === "tool_result" && foreignById.get(block.tool_use_id);
+				if (call) call.result = JSON.stringify(block.content ?? "");
 			}
 		} else if (event.type === "result") {
 			run.answer = event.result ?? "";
@@ -207,10 +244,10 @@ async function main() {
 
 		if (command === "seed") {
 			await removeSeeded();
-			for (const seed of caseId === "4" ? [CAROL] : [ADA, CAROL]) {
+			for (const seed of caseId === "5" ? [CAROL] : [ADA, CAROL]) {
 				await call("create_contact", { addressBookUrl, ...seed });
 			}
-			if (caseId === "4") await seedLabelledAda(addressBookUrl);
+			if (caseId === "5") await seedLabelledAda(addressBookUrl);
 		} else if (command === "cleanup") {
 			await removeSeeded();
 		} else if (command === "check" && caseId && transcript) {
