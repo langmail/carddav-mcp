@@ -137,6 +137,38 @@ jobs:
           EOF
           npm run smoke
 
+      # The agent smoke spends a Claude run, so it runs on pull requests only,
+      # and only where the token is available: not on a PR from a fork or
+      # from Dependabot.
+      - name: Check for the Claude token
+        id: claude
+        if: github.event_name == 'pull_request'
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No Claude token on this pull request: skipping the agent smoke"
+          fi
+
+      - name: Install Claude Code
+        if: steps.claude.outputs.available == 'true'
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
+
+      # The model's answer varies from run to run, so one failure gets a
+      # second try.
+      - name: Run agent smoke
+        if: steps.claude.outputs.available == 'true'
+        timeout-minutes: 15
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm run smoke:agent || {
+            echo "::warning::The agent smoke failed once; trying again"
+            npm run smoke:agent
+          }
+
   release:
     needs: [test, knip, docs, smoke]
     runs-on: ubuntu-latest
