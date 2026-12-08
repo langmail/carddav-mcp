@@ -1,30 +1,37 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { GetClient } from "../carddav-client.js";
+import type { GetAccount } from "../carddav-client.js";
+import { annotationsFor } from "./tool-meta.js";
 
 export const listAddressBooksDefinition = {
 	name: "list_address_books",
-	description: "List all address books returning both name and URL",
+	title: "List address books",
+	effect: "reads",
+	description:
+		"Lists the user's address books. Call it first: every other contact tool needs an `addressBookUrl`, which is the `url` of one of these address books. Returns each address book's `url` and, when the server has one, its `displayName`. To see the contacts in an address book, use list_contacts with its `url`.",
 	inputSchema: {},
-	returns: "List of all available address books",
+	returns:
+		"List of all available address books, each with `url` and optionally `displayName`",
 } as const;
 
 export function registerListAddressBooks(
-	getClient: GetClient,
+	getAccount: GetAccount,
 	server: McpServer,
 ) {
 	server.registerTool(
 		listAddressBooksDefinition.name,
 		{
+			title: listAddressBooksDefinition.title,
 			description: listAddressBooksDefinition.description,
 			inputSchema: listAddressBooksDefinition.inputSchema,
+			annotations: annotationsFor(listAddressBooksDefinition.effect),
 		},
 		async () => {
-			const client = await getClient();
-			const addressBooks = await client.fetchAddressBooks();
-			const data = addressBooks.map((book) => ({
-				...(typeof book.displayName === "string" &&
-					book.displayName !== "" && { displayName: book.displayName }),
-				url: book.url,
+			// Fetched on each call, and shared with the other tools' check, so a
+			// book listed here is one they accept.
+			const addressBooks = await (await getAccount()).refreshAddressBooks();
+			const data = addressBooks.list.map(({ displayName, url }) => ({
+				...(displayName !== undefined && { displayName }),
+				url,
 			}));
 			return { content: [{ type: "text", text: JSON.stringify(data) }] };
 		},

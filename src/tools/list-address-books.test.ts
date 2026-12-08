@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
+import { fetchAddressBooks } from "./address-books.js";
 import { registerListAddressBooks } from "./list-address-books.js";
 
 type ToolHandler = () => Promise<{
@@ -20,6 +22,18 @@ function makeServer() {
 	return { server, getHandler: () => toolHandler };
 }
 
+/** An account whose list is fetched from `client` on each refresh. */
+function accountOf(client: unknown): GetAccount {
+	const davClient = client as DAVClient;
+	const refresh = () =>
+		fetchAddressBooks(davClient, "https://dav.example.org/");
+	return async () => ({
+		client: davClient,
+		addressBooks: refresh,
+		refreshAddressBooks: refresh,
+	});
+}
+
 describe("registerListAddressBooks", () => {
 	test("returns name and URL per address book", async () => {
 		const mockClient = {
@@ -30,10 +44,7 @@ describe("registerListAddressBooks", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerListAddressBooks(
-			async () => mockClient as unknown as DAVClient,
-			server,
-		);
+		registerListAddressBooks(accountOf(mockClient), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -58,10 +69,7 @@ describe("registerListAddressBooks", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerListAddressBooks(
-			async () => mockClient as unknown as DAVClient,
-			server,
-		);
+		registerListAddressBooks(accountOf(mockClient), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -71,10 +79,10 @@ describe("registerListAddressBooks", () => {
 		expect(mockClient.fetchAddressBooks).toHaveBeenCalledTimes(2);
 	});
 
-	test("does not fetch while registering", () => {
-		const getClient = vi.fn();
+	test("does not sign in or fetch while registering", () => {
+		const getAccount = vi.fn();
 		const { server } = makeServer();
-		registerListAddressBooks(getClient, server);
-		expect(getClient).not.toHaveBeenCalled();
+		registerListAddressBooks(getAccount, server);
+		expect(getAccount).not.toHaveBeenCalled();
 	});
 });

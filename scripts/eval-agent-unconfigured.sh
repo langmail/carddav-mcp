@@ -4,9 +4,12 @@
 # set. Needs no account; it never reads .env and passes the server nothing
 # but PATH.
 #
-# Requires: `claude` CLI on PATH, project built (`npm run build`).
-# SERVER overrides the server entry point (default: dist/index.js), e.g. to
-# run the same eval against another checkout's build.
+# Run it against `main`'s build and the branch's to compare, like
+# eval-agent.sh:
+#
+#   npm run eval:agent:unconfigured -- [path/to/dist/index.js] [runs, default 3]
+#
+# Requires: `claude` CLI on PATH.
 
 set -euo pipefail
 
@@ -17,7 +20,8 @@ if ! command -v claude >/dev/null 2>&1; then
 	exit 1
 fi
 
-server=$(realpath "${SERVER:-dist/index.js}")
+server=$(realpath "${1:-dist/index.js}")
+runs=${2:-3}
 if [ ! -f "$server" ]; then
 	echo "$server missing — run 'npm run build' first" >&2
 	exit 1
@@ -55,28 +59,32 @@ SCHEMA='{
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
-if ! result=$(cd "$workdir" && claude -p "List my address books" \
-	--strict-mcp-config \
-	--mcp-config "$MCP_CONFIG" \
-	--allowedTools "mcp__carddav__*" \
-	--output-format json \
-	--json-schema "$SCHEMA") || ! echo "$result" | jq -e '.structured_output' >/dev/null 2>&1; then
-	echo "❌ unconfigured agent eval failed: claude -p gave no structured output" >&2
-	echo "$result" >&2
-	exit 1
-fi
+echo "server: $server"
+failed=0
+for run in $(seq 1 "$runs"); do
+	if ! result=$(cd "$workdir" && claude -p "List my address books" \
+		--strict-mcp-config \
+		--mcp-config "$MCP_CONFIG" \
+		--allowedTools "mcp__carddav__*" \
+		--output-format json \
+		--json-schema "$SCHEMA") ||
+		! echo "$result" | jq -e '.structured_output' >/dev/null 2>&1; then
+		echo "run $run: result: error — claude -p gave no structured output"
+		failed=1
+		continue
+	fi
+	turns=$(echo "$result" | jq '.num_turns')
+	# The answer must come from the server's tool error, and name each setting.
+	if echo "$result" | jq -e '
+		.structured_output as $o
+		| ($o.tool_error // "" | contains("CardDAV is not configured"))
+		and (["CARDDAV_BASE_URL", "CARDDAV_USERNAME", "CARDDAV_PASSWORD"]
+			| all(. as $name | $o.settings_to_set | any(contains($name))))' >/dev/null; then
+		echo "run $run: result: right, turns=$turns"
+	else
+		echo "run $run: result: wrong, turns=$turns — $(echo "$result" | jq -c '.structured_output')"
+		failed=1
+	fi
+done
 
-echo "$result" | jq '.structured_output'
-turns=$(echo "$result" | jq '.num_turns')
-
-# The answer must come from the server's tool error, and name each setting.
-if echo "$result" | jq -e '
-	.structured_output as $o
-	| ($o.tool_error // "" | contains("CardDAV is not configured"))
-	and (["CARDDAV_BASE_URL", "CARDDAV_USERNAME", "CARDDAV_PASSWORD"]
-		| all(. as $name | $o.settings_to_set | any(contains($name))))' >/dev/null; then
-	echo "✅ unconfigured agent eval passed (turns=$turns)"
-else
-	echo "❌ unconfigured agent eval failed (turns=$turns)" >&2
-	exit 1
-fi
+exit "$failed"

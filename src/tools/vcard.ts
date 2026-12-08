@@ -358,24 +358,100 @@ const PROPERTY_FOR_FIELD: Record<keyof ContactUpdate, string> = {
 	note: "NOTE",
 };
 
+/** Lowercases and trims an email so formatting alone never counts as a change. */
+function emailKey(value: string): string {
+	return value.trim().toLowerCase();
+}
+
+/** Digits plus a leading `+`, so `+1 (555) 010-0000` matches `+15550100000`. */
+function phoneKey(value: string): string {
+	const trimmed = value.trim().replace(/^tel:/i, "");
+	const digits = trimmed.replace(/\D/g, "");
+	if (digits === "") return trimmed.toLowerCase();
+	return trimmed.startsWith("+") ? `+${digits}` : digits;
+}
+
+const LIST_FIELDS = [
+	{ field: "emails", property: "EMAIL", key: emailKey },
+	{ field: "phones", property: "TEL", key: phoneKey },
+] as const;
+
 /**
  * Applies a partial update to raw vCard data. Only lines for the provided
  * fields are replaced; every other property is preserved verbatim.
+ *
+ * `emails` and `phones` are the complete new lists, but an existing line whose
+ * value is passed again is kept as it is, with its TYPE/PREF parameters and
+ * its property group (Apple's `itemN.X-ABLabel`). Only values not on the card
+ * yet are added, as plain lines; a dropped line takes its group along.
  */
 export function updateVCardData(data: string, updates: ContactUpdate): string {
 	const replaced = new Set(
 		(Object.keys(PROPERTY_FOR_FIELD) as Array<keyof ContactUpdate>)
-			.filter((field) => updates[field] !== undefined)
+			.filter(
+				(field) =>
+					updates[field] !== undefined &&
+					field !== "emails" &&
+					field !== "phones",
+			)
 			.map((field) => PROPERTY_FOR_FIELD[field]),
 	);
-	const kept = unfoldLines(data).filter((line) => {
+	const lines = unfoldLines(data);
+	const dropped = new Set<number>();
+	const droppedGroups = new Set<string>();
+	const added: ContactUpdate = {};
+
+	for (const { field, property, key } of LIST_FIELDS) {
+		const values = updates[field];
+		if (values === undefined) continue;
+		// Each existing line matches at most one passed value, so duplicates
+		// keep their count.
+		const pending = values.map((value) => ({ value, key: key(value) }));
+		for (const [index, line] of lines.entries()) {
+			if (propertyName(line) !== property) continue;
+			const existing = key(unescapeText(splitLine(line)?.value ?? ""));
+			const match = pending.findIndex((p) => p.key === existing);
+			if (match >= 0) {
+				pending.splice(match, 1);
+			} else {
+				dropped.add(index);
+				const group = propertyGroup(line);
+				if (group) droppedGroups.add(group);
+			}
+		}
+		added[field] = pending.map((p) => p.value);
+	}
+
+	// A group still in use, by any line other than its label, keeps its label.
+	const usedGroups = new Set(
+		lines
+			.filter(
+				(line, index) =>
+					!dropped.has(index) && propertyName(line) !== "X-ABLABEL",
+			)
+			.map((line) => propertyGroup(line)),
+	);
+	const kept = lines.filter((line, index) => {
+		if (dropped.has(index)) return false;
 		const name = propertyName(line);
-		return name === null || !replaced.has(name);
+		if (name === null) return true;
+		if (replaced.has(name)) return false;
+		// A dropped entry takes its group's label along.
+		const group = propertyGroup(line);
+		return !(group && droppedGroups.has(group) && !usedGroups.has(group));
 	});
 	const endIndex = kept.findIndex((line) => /^END:VCARD\s*$/i.test(line));
 	if (endIndex === -1) {
 		throw new Error("Invalid vCard: missing END:VCARD");
 	}
-	kept.splice(endIndex, 0, ...renderFieldLines(updates));
+	kept.splice(
+		endIndex,
+		0,
+		...renderFieldLines({
+			...updates,
+			emails: added.emails,
+			phones: added.phones,
+		}),
+	);
 	return `${kept.join("\r\n")}\r\n`;
 }

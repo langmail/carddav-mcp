@@ -1,6 +1,16 @@
 import { DAVClient } from "tsdav";
+import { type AddressBooks, fetchAddressBooks } from "./tools/address-books.js";
 
-export type GetClient = () => Promise<DAVClient>;
+/** A signed-in CardDAV account and the one address book list its tools share. */
+type Account = {
+	client: DAVClient;
+	/** The shared list, fetched on first use if nothing has fetched it yet. */
+	addressBooks: () => Promise<AddressBooks>;
+	/** Fetches the list again and makes it the shared one. */
+	refreshAddressBooks: () => Promise<AddressBooks>;
+};
+
+export type GetAccount = () => Promise<Account>;
 
 type Env = Record<string, string | undefined>;
 
@@ -55,12 +65,30 @@ function signInFailure(error: unknown): string {
 	return "the server did not answer as a CardDAV server";
 }
 
+function accountFor(client: DAVClient, baseUrl: string): Account {
+	let books: Promise<AddressBooks> | undefined;
+	const refreshAddressBooks = () => {
+		const next = fetchAddressBooks(client, baseUrl);
+		books = next;
+		// A failed fetch is not kept: the next call fetches again.
+		next.catch(() => {
+			if (books === next) books = undefined;
+		});
+		return next;
+	};
+	return {
+		client,
+		addressBooks: () => books ?? refreshAddressBooks(),
+		refreshAddressBooks,
+	};
+}
+
 /**
  * Returns a getter that signs in to the configured CardDAV account on first
  * use, reuses a successful login and retries a failed one on the next call.
  */
-export function createClientGetter(env: Env = process.env): GetClient {
-	let pending: Promise<DAVClient> | undefined;
+export function createAccountGetter(env: Env = process.env): GetAccount {
+	let pending: Promise<Account> | undefined;
 
 	return () => {
 		const missing = missingSettings(env);
@@ -105,7 +133,7 @@ export function createClientGetter(env: Env = process.env): GetClient {
 					`Could not sign in to the CardDAV server at ${displayUrl(serverUrl)}, because ${signInFailure(error)}: check that the server is reachable and that ${ALL_SETTINGS} in the MCP server's environment are correct. A changed setting takes effect once the server restarts.`,
 				);
 			}
-			return client;
+			return accountFor(client, baseUrl);
 		})();
 		return pending;
 	};

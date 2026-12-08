@@ -1,3 +1,51 @@
+# [2.0.0](https://github.com/langmail/carddav-mcp/compare/v1.1.2...v2.0.0) (2026-12-07)
+
+
+### Features
+
+* **security:** refuse http:// to remote CardDAV servers and warn without post-quantum TLS ([#79](https://github.com/langmail/carddav-mcp/issues/79)) ([79bc09c](https://github.com/langmail/carddav-mcp/commit/79bc09c20ae4ada5b0a8369e40a923f5c44854de)), closes [#78](https://github.com/langmail/carddav-mcp/issues/78)
+
+
+### BREAKING CHANGES
+
+* **security:** Node.js ^22.20.0 || >=24.5.0 is now required (was >=18).
+An http:// CARDDAV_BASE_URL on a host other than localhost, 127.0.0.0/8 or
+::1 is refused unless CARDDAV_ALLOW_HTTP=true is set.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GUiShGsMxdDd82AJoaGH4J
+
+* docs(readme): say that a refused http:// URL also stops the server
+
+Also point the post-quantum warning at the OpenSSL version, so a user on
+Node 22.20 built against an older system OpenSSL is not told to upgrade
+to the version they already run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GUiShGsMxdDd82AJoaGH4J
+
+## [1.1.2](https://github.com/langmail/carddav-mcp/compare/v1.1.1...v1.1.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **update-contact:** keep the labels on emails and phones that stay ([#72](https://github.com/langmail/carddav-mcp/issues/72)) ([95a16e0](https://github.com/langmail/carddav-mcp/commit/95a16e0709f61918d98c56efa01139d62334857a)), closes [#65](https://github.com/langmail/carddav-mcp/issues/65)
+
+## [1.1.1](https://github.com/langmail/carddav-mcp/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** raise tsdav to 2.5.2 and tsx to 4.23.15 so npm run dev starts ([#73](https://github.com/langmail/carddav-mcp/issues/73)) ([65eb96d](https://github.com/langmail/carddav-mcp/commit/65eb96dc42012c94de8300c79aba9cdf5f095d8a)), closes [#71](https://github.com/langmail/carddav-mcp/issues/71)
+* **tools:** send credentials only to the account's own address books ([#69](https://github.com/langmail/carddav-mcp/issues/69)) ([b34df94](https://github.com/langmail/carddav-mcp/commit/b34df949c9fe82eff3424d3cd5ce4103ae528a8e)), closes [#63](https://github.com/langmail/carddav-mcp/issues/63)
+
+# [1.1.0](https://github.com/langmail/carddav-mcp/compare/v1.0.1...v1.1.0) (2026-12-04)
+
+
+### Features
+
+* **tools:** annotate tools and say when to use each ([#66](https://github.com/langmail/carddav-mcp/issues/66)) ([929acbb](https://github.com/langmail/carddav-mcp/commit/929acbb1930547218f4f7c84fa7fca34540252cf)), closes [#60](https://github.com/langmail/carddav-mcp/issues/60)
+
 ## [1.0.1](https://github.com/langmail/carddav-mcp/compare/v1.0.0...v1.0.1) (2026-12-02)
 
 
