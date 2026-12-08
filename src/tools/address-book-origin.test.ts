@@ -125,15 +125,15 @@ function handlerFor(
 			return originalRegisterTool(toolName, config, handler);
 		},
 	) as typeof server.registerTool;
-	const addressBooks = new AddressBooks(
+	const books = new AddressBooks(
 		[{ url: HOME_BOOK, displayName: "Contacts" }],
 		HOME_URL,
 	);
 	register(
 		async () => ({
 			client,
-			addressBooks: async () => addressBooks,
-			refreshAddressBooks: async () => addressBooks,
+			addressBooks: async () => books,
+			refreshAddressBooks: async () => books,
 		}),
 		server,
 	);
