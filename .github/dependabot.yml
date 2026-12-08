@@ -22,6 +22,12 @@ updates:
       # Majors: the upgrade-dependency skill.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Biome 2.6 starts formatting Markdown, which fails `npm run check` on
+      # AGENTS.md, README.md, CHANGELOG.md and the .claude/skills symlinks.
+      # Drops once https://github.com/langmail/carddav-mcp/issues/89 decides
+      # whether Biome checks Markdown.
+      - dependency-name: "@biomejs/biome"
+        update-types: ["version-update:semver-minor"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
