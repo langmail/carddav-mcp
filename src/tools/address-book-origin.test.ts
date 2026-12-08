@@ -12,6 +12,7 @@ import {
 	test,
 	vi,
 } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
 import { AddressBooks } from "./address-books.js";
 import { registerCreateContact } from "./create-contact.js";
 import { registerListContacts } from "./list-contacts.js";
@@ -113,11 +114,7 @@ afterAll(async () => {
 
 function handlerFor(
 	name: string,
-	register: (
-		client: DAVClient,
-		server: McpServer,
-		addressBooks: AddressBooks,
-	) => void,
+	register: (getAccount: GetAccount, server: McpServer) => void,
 ) {
 	let toolHandler: ToolHandler | null = null;
 	const server = new McpServer({ name: "test-server", version: "0.1.0" });
@@ -128,10 +125,17 @@ function handlerFor(
 			return originalRegisterTool(toolName, config, handler);
 		},
 	) as typeof server.registerTool;
+	const addressBooks = new AddressBooks(
+		[{ url: HOME_BOOK, displayName: "Contacts" }],
+		HOME_URL,
+	);
 	register(
-		client,
+		async () => ({
+			client,
+			addressBooks: async () => addressBooks,
+			refreshAddressBooks: async () => addressBooks,
+		}),
 		server,
-		new AddressBooks([{ url: HOME_BOOK, displayName: "Contacts" }], HOME_URL),
 	);
 	if (!toolHandler) throw new Error(`${name} not registered`);
 	return toolHandler as ToolHandler;
