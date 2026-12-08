@@ -53,7 +53,7 @@
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_carddav--mcp-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=carddav-mcp&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22carddav-mcp%22%5D%2C%22env%22%3A%7B%22CARDDAV_BASE_URL%22%3A%22https%3A%2F%2Fcarddav.example.com%22%2C%22CARDDAV_USERNAME%22%3A%22you%40example.com%22%2C%22CARDDAV_PASSWORD%22%3A%22%3Capp%20password%3E%22%7D%7D)
 [![Install in Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=carddav-mcp&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImNhcmRkYXYtbWNwIl0sImVudiI6eyJDQVJEREFWX0JBU0VfVVJMIjoiaHR0cHM6Ly9jYXJkZGF2LmV4YW1wbGUuY29tIiwiQ0FSRERBVl9VU0VSTkFNRSI6InlvdUBleGFtcGxlLmNvbSIsIkNBUkREQVZfUEFTU1dPUkQiOiI8YXBwIHBhc3N3b3JkPiJ9fQ==)
 
-[![carddav-mcp MCP server](https://glama.ai/mcp/servers/langmail/carddav-mcp/badge)](https://glama.ai/mcp/servers/langmail/carddav-mcp)
+<a href="https://glama.ai/mcp/servers/langmail/carddav-mcp"><img src="https://glama.ai/mcp/servers/langmail/carddav-mcp/badge" alt="carddav-mcp MCP server" width="380" height="200"></a>
 
 You need Node.js 22.20 or later in the 22 line, or 24.5 or later, and a
 CardDAV account. These versions offer post-quantum key exchange
