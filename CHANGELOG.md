@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/langmail/carddav-mcp/compare/v2.0.0...v2.0.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* start and list tools without a CardDAV account configured ([#67](https://github.com/langmail/carddav-mcp/issues/67)) ([59813ce](https://github.com/langmail/carddav-mcp/commit/59813ce7054d96d20a6c6b3294de01f494664099)), closes [#56](https://github.com/langmail/carddav-mcp/issues/56)
+
 # [2.0.0](https://github.com/langmail/carddav-mcp/compare/v1.1.2...v2.0.0) (2026-12-07)
 
 
