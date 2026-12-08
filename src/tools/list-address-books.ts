@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { AddressBooks } from "./address-books.js";
+import type { GetAccount } from "../carddav-client.js";
 import { annotationsFor } from "./tool-meta.js";
 
 export const listAddressBooksDefinition = {
@@ -14,14 +14,9 @@ export const listAddressBooksDefinition = {
 } as const;
 
 export function registerListAddressBooks(
+	getAccount: GetAccount,
 	server: McpServer,
-	addressBooks: AddressBooks,
 ) {
-	const data = addressBooks.list.map(({ displayName, url }) => ({
-		...(displayName !== undefined && { displayName }),
-		url,
-	}));
-
 	server.registerTool(
 		listAddressBooksDefinition.name,
 		{
@@ -31,6 +26,13 @@ export function registerListAddressBooks(
 			annotations: annotationsFor(listAddressBooksDefinition.effect),
 		},
 		async () => {
+			// Fetched on each call, and shared with the other tools' check, so a
+			// book listed here is one they accept.
+			const addressBooks = await (await getAccount()).refreshAddressBooks();
+			const data = addressBooks.list.map(({ displayName, url }) => ({
+				...(displayName !== undefined && { displayName }),
+				url,
+			}));
 			return { content: [{ type: "text", text: JSON.stringify(data) }] };
 		},
 	);

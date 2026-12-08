@@ -1,8 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
 import { AddressBooks } from "./address-books.js";
 import { registerListContacts } from "./list-contacts.js";
+
+const accountOf =
+	(client: unknown, books: AddressBooks): GetAccount =>
+	async () => ({
+		client: client as DAVClient,
+		addressBooks: async () => books,
+		refreshAddressBooks: async () => books,
+	});
 
 type ToolHandler = (params: {
 	addressBookUrl: string;
@@ -32,7 +41,7 @@ function run(client: unknown, addressBookUrl = BOOK) {
 		[{ url: addressBookUrl }],
 		"https://dav.example.org/",
 	);
-	registerListContacts(client as DAVClient, server, addressBooks);
+	registerListContacts(accountOf(client, addressBooks), server);
 	const handler = getHandler();
 	if (!handler) throw new Error("handler not registered");
 	return handler({ addressBookUrl });

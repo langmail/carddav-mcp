@@ -4,7 +4,8 @@ import { pathOf } from "./carddav-href.js";
 export type AddressBook = { url: string; displayName?: string };
 
 /**
- * The account's address books, fetched once at startup. Every tool resolves
+ * The account's address books, fetched on first use and again by each
+ * list_address_books call (`createAccountGetter`). Every tool resolves
  * its `addressBookUrl` here before any request, so the CardDAV credentials
  * never go to a URL that is not one of these (issue #63).
  */

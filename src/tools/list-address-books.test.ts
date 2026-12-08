@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
 import { fetchAddressBooks } from "./address-books.js";
 import { registerListAddressBooks } from "./list-address-books.js";
 
@@ -21,6 +22,18 @@ function makeServer() {
 	return { server, getHandler: () => toolHandler };
 }
 
+/** An account whose list is fetched from `client` on each refresh. */
+function accountOf(client: unknown): GetAccount {
+	const davClient = client as DAVClient;
+	const refresh = () =>
+		fetchAddressBooks(davClient, "https://dav.example.org/");
+	return async () => ({
+		client: davClient,
+		addressBooks: refresh,
+		refreshAddressBooks: refresh,
+	});
+}
+
 describe("registerListAddressBooks", () => {
 	test("returns name and URL per address book", async () => {
 		const mockClient = {
@@ -30,12 +43,8 @@ describe("registerListAddressBooks", () => {
 			]),
 		};
 
-		const books = await fetchAddressBooks(
-			mockClient as unknown as DAVClient,
-			"https://dav.example.org/",
-		);
 		const { server, getHandler } = makeServer();
-		registerListAddressBooks(server, books);
+		registerListAddressBooks(accountOf(mockClient), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -46,5 +55,34 @@ describe("registerListAddressBooks", () => {
 			{ displayName: "Personal", url: "/dav/contacts/" },
 			{ url: "/dav/shared/" },
 		]);
+	});
+
+	test("fetches the address books again on each call", async () => {
+		const mockClient = {
+			fetchAddressBooks: vi
+				.fn()
+				.mockResolvedValueOnce([{ displayName: "Personal", url: "/dav/a/" }])
+				.mockResolvedValueOnce([
+					{ displayName: "Personal", url: "/dav/a/" },
+					{ displayName: "Work", url: "/dav/b/" },
+				]),
+		};
+
+		const { server, getHandler } = makeServer();
+		registerListAddressBooks(accountOf(mockClient), server);
+		const handler = getHandler();
+		if (!handler) throw new Error("handler not registered");
+
+		await handler();
+		const result = await handler();
+		expect(JSON.parse(result.content[0]?.text ?? "")).toHaveLength(2);
+		expect(mockClient.fetchAddressBooks).toHaveBeenCalledTimes(2);
+	});
+
+	test("does not sign in or fetch while registering", () => {
+		const getAccount = vi.fn();
+		const { server } = makeServer();
+		registerListAddressBooks(getAccount, server);
+		expect(getAccount).not.toHaveBeenCalled();
 	});
 });

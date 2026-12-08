@@ -35,6 +35,7 @@
 		"smoke:agent": "npm run build && bash scripts/smoke-agent.sh",
 		"eval:agent": "npm run build && bash scripts/eval-agent.sh",
 		"eval:agent:helper": "tsx --env-file=.env scripts/eval-agent.ts",
+		"eval:agent:unconfigured": "npm run build && bash scripts/eval-agent-unconfigured.sh",
 		"watch": "tsc --watch",
 		"semantic-release": "semantic-release",
 		"knip": "knip"

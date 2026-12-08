@@ -1,6 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
-import type { AddressBooks } from "./address-books.js";
+import type { GetAccount } from "../carddav-client.js";
 import { fetchCards } from "./fetch-cards.js";
 import { addressBookUrlSchema, annotationsFor } from "./tool-meta.js";
 import { parseVCard } from "./vcard.js";
@@ -23,9 +22,8 @@ export const listContactsDefinition = {
 } as const;
 
 export function registerListContacts(
-	client: DAVClient,
+	getAccount: GetAccount,
 	server: McpServer,
-	addressBooks: AddressBooks,
 ) {
 	server.registerTool(
 		listContactsDefinition.name,
@@ -37,7 +35,8 @@ export function registerListContacts(
 		},
 		async (args: ListContactsInput) => {
 			const { addressBookUrl: requestedUrl } = args;
-			const addressBookUrl = addressBooks.resolve(requestedUrl);
+			const { client, addressBooks } = await getAccount();
+			const addressBookUrl = (await addressBooks()).resolve(requestedUrl);
 			const cards = await fetchCards(client, addressBookUrl);
 			const data = cards
 				.filter((card) => typeof card.data === "string")

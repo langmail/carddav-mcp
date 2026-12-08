@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
 import { z } from "zod";
-import type { AddressBooks } from "./address-books.js";
+import type { GetAccount } from "../carddav-client.js";
 import { addressBookUrlSchema, annotationsFor } from "./tool-meta.js";
 import type { ContactName } from "./vcard.js";
 import { serializeVCard } from "./vcard.js";
@@ -48,9 +47,8 @@ export const createContactDefinition = {
 } as const;
 
 export function registerCreateContact(
-	client: DAVClient,
+	getAccount: GetAccount,
 	server: McpServer,
-	addressBooks: AddressBooks,
 ) {
 	server.registerTool(
 		createContactDefinition.name,
@@ -71,7 +69,8 @@ export function registerCreateContact(
 				title,
 				note,
 			} = args;
-			const addressBookUrl = addressBooks.resolve(requestedUrl);
+			const { client, addressBooks } = await getAccount();
+			const addressBookUrl = (await addressBooks()).resolve(requestedUrl);
 			const uid = randomUUID();
 			const vCardString = serializeVCard({
 				uid,

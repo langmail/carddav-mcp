@@ -2,9 +2,8 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { DAVClient } from "tsdav";
 
-import { fetchAddressBooks } from "./tools/address-books.js";
+import { createAccountGetter, startupHint } from "./carddav-client.js";
 import { registerCreateContact } from "./tools/create-contact.js";
 import { registerDeleteContact } from "./tools/delete-contact.js";
 import { registerGetContact } from "./tools/get-contact.js";
@@ -30,34 +29,19 @@ async function main() {
 		return;
 	}
 
-	const client = new DAVClient({
-		serverUrl,
-		credentials: {
-			username: process.env.CARDDAV_USERNAME || "",
-			password: process.env.CARDDAV_PASSWORD || "",
-		},
-		authMethod: "Basic",
-		defaultAccountType: "carddav",
-	});
+	const hint = startupHint(process.env);
+	if (hint) console.error(hint);
 
-	// Test connection on startup
-	try {
-		await client.login();
-	} catch (error) {
-		console.error("❌ Failed to connect to CardDAV server:", error);
-		process.exit(1);
-	}
+	// Signs in and fetches the address books on the first tool call, so the
+	// server starts and lists its tools without an account configured.
+	const getAccount = createAccountGetter();
 
-	// One list for list_address_books and for the check every other tool
-	// makes before sending the credentials anywhere.
-	const addressBooks = await fetchAddressBooks(client, serverUrl);
-
-	registerCreateContact(client, server, addressBooks);
-	registerListContacts(client, server, addressBooks);
-	registerGetContact(client, server, addressBooks);
-	registerUpdateContact(client, server, addressBooks);
-	registerDeleteContact(client, server, addressBooks);
-	registerListAddressBooks(server, addressBooks);
+	registerCreateContact(getAccount, server);
+	registerListContacts(getAccount, server);
+	registerGetContact(getAccount, server);
+	registerUpdateContact(getAccount, server);
+	registerDeleteContact(getAccount, server);
+	registerListAddressBooks(getAccount, server);
 
 	// Start receiving messages on stdin and sending messages on stdout
 	const transport = new StdioServerTransport();

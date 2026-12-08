@@ -431,6 +431,8 @@ Two complementary end-to-end checks against a real CardDAV server (both read cre
 - `npm run smoke:agent` — agent-ergonomics harness (`scripts/smoke-agent.sh`). Drives the server via `claude -p` with a JSON output schema, validating that tool names, descriptions, schemas, and error messages are usable by an LLM.
 - `npm run eval:agent -- [path/to/dist/index.js] [runs]` — agent eval (`scripts/eval-agent.sh`). Seeds two example contacts, asks `claude -p` realistic requests (look up a phone number, add an email, summarise a note that tries to give instructions) and prints per run whether the answer was right and how many tool calls it took. Run it against `main`'s build and the branch's to compare.
 
+`npm run smoke` also starts the server with no account and with a wrong password and checks the tool errors. `npm run eval:agent:unconfigured -- [path/to/dist/index.js] [runs]` (`scripts/eval-agent-unconfigured.sh`) needs no account: it asks the agent to list address books on a server started without one and prints per run whether the answer named the three settings to set, from the server's own error.
+
 ## License
 
 [MIT](https://choosealicense.com/licenses/mit/)

@@ -1,7 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
 import { z } from "zod";
-import type { AddressBooks } from "./address-books.js";
+import type { GetAccount } from "../carddav-client.js";
 import { resolveContact } from "./resolve-contact.js";
 import { addressBookUrlSchema, annotationsFor } from "./tool-meta.js";
 
@@ -28,9 +27,8 @@ export const deleteContactDefinition = {
 } as const;
 
 export function registerDeleteContact(
-	client: DAVClient,
+	getAccount: GetAccount,
 	server: McpServer,
-	addressBooks: AddressBooks,
 ) {
 	server.registerTool(
 		deleteContactDefinition.name,
@@ -42,7 +40,8 @@ export function registerDeleteContact(
 		},
 		async (args: DeleteContactInput) => {
 			const { uid, addressBookUrl: requestedUrl } = args;
-			const addressBookUrl = addressBooks.resolve(requestedUrl);
+			const { client, addressBooks } = await getAccount();
+			const addressBookUrl = (await addressBooks()).resolve(requestedUrl);
 			const card = await resolveContact(client, addressBookUrl, uid);
 			const response = await client.deleteVCard({ vCard: card });
 			if (!response.ok) {

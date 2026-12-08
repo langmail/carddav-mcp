@@ -1,12 +1,21 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
 import { AddressBooks } from "./address-books.js";
 import { registerCreateContact } from "./create-contact.js";
 import { registerDeleteContact } from "./delete-contact.js";
 import { registerGetContact } from "./get-contact.js";
 import { registerListContacts } from "./list-contacts.js";
 import { registerUpdateContact } from "./update-contact.js";
+
+const accountOf =
+	(client: unknown, books: AddressBooks): GetAccount =>
+	async () => ({
+		client: client as DAVClient,
+		addressBooks: async () => books,
+		refreshAddressBooks: async () => books,
+	});
 
 type Handler = (args: Record<string, unknown>) => Promise<unknown>;
 
@@ -39,11 +48,11 @@ function handlers(client: DAVClient) {
 		[{ url: BOOK, displayName: "Contacts" }],
 		"https://dav.example.com/",
 	);
-	registerListContacts(client, server, books);
-	registerGetContact(client, server, books);
-	registerCreateContact(client, server, books);
-	registerUpdateContact(client, server, books);
-	registerDeleteContact(client, server, books);
+	registerListContacts(accountOf(client, books), server);
+	registerGetContact(accountOf(client, books), server);
+	registerCreateContact(accountOf(client, books), server);
+	registerUpdateContact(accountOf(client, books), server);
+	registerDeleteContact(accountOf(client, books), server);
 	return registered;
 }
 

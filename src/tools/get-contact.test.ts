@@ -1,8 +1,17 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
+import type { GetAccount } from "../carddav-client.js";
 import { AddressBooks } from "./address-books.js";
 import { registerGetContact } from "./get-contact.js";
+
+const accountOf =
+	(client: unknown, books: AddressBooks): GetAccount =>
+	async () => ({
+		client: client as DAVClient,
+		addressBooks: async () => books,
+		refreshAddressBooks: async () => books,
+	});
 
 vi.mock("./fetch-cards.js", () => ({
 	fetchCards: vi.fn().mockResolvedValue([]),
@@ -54,11 +63,7 @@ describe("registerGetContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerGetContact(
-			mockClient as unknown as DAVClient,
-			server,
-			addressBooks,
-		);
+		registerGetContact(accountOf(mockClient, addressBooks), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -100,11 +105,7 @@ describe("registerGetContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerGetContact(
-			mockClient as unknown as DAVClient,
-			server,
-			addressBooks,
-		);
+		registerGetContact(accountOf(mockClient, addressBooks), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
@@ -128,11 +129,7 @@ describe("registerGetContact", () => {
 		};
 
 		const { server, getHandler } = makeServer();
-		registerGetContact(
-			mockClient as unknown as DAVClient,
-			server,
-			addressBooks,
-		);
+		registerGetContact(accountOf(mockClient, addressBooks), server);
 		const handler = getHandler();
 		if (!handler) throw new Error("handler not registered");
 
