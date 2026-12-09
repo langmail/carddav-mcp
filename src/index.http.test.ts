@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
 vi.mock("tsdav");
-vi.mock("@modelcontextprotocol/sdk/server/mcp.js");
-vi.mock("@modelcontextprotocol/sdk/server/stdio.js");
+vi.mock("@modelcontextprotocol/server");
+vi.mock("@modelcontextprotocol/server/stdio");
 vi.mock("./transport-security.js", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./transport-security.js")>()),
 	postQuantumWarning: () => undefined,

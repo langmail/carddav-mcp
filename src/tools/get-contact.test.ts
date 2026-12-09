@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
 import type { GetAccount } from "../carddav-client.js";
