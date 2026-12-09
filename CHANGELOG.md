@@ -1,3 +1,10 @@
+# [2.1.0](https://github.com/langmail/carddav-mcp/compare/v2.0.1...v2.1.0) (2026-12-09)
+
+
+### Features
+
+* speak MCP protocol 2026-07-28 on SDK v2 ([#101](https://github.com/langmail/carddav-mcp/issues/101)) ([483b93d](https://github.com/langmail/carddav-mcp/commit/483b93de8789e695a28c7723f1d2a7e08a05d315)), closes [#74](https://github.com/langmail/carddav-mcp/issues/74)
+
 ## [2.0.1](https://github.com/langmail/carddav-mcp/compare/v2.0.0...v2.0.1) (2026-12-08)
 
 
