@@ -10,7 +10,7 @@
 <h1 align="center">carddav-mcp</h1>
 
 <p align="center">
-  <b>An MCP server that gives your AI agent the contacts of any CardDAV address book.</b><br>
+  <b>CardDAV MCP server: let your AI agent look up and manage the contacts in any address book.</b><br>
   Your agent can look up, add, change and delete contacts on any CardDAV server that accepts a username and password.
   It runs locally over stdio in any MCP client, such as Claude Desktop, Claude Code or Cursor.
 </p>
