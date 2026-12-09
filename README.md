@@ -10,8 +10,8 @@
 <h1 align="center">carddav-mcp</h1>
 
 <p align="center">
-  <b>CardDAV MCP server: let your AI agent look up and manage the contacts in any address book.</b><br>
-  Your agent can look up, add, change and delete contacts on any CardDAV server that accepts a username and password.
+  <b>CardDAV MCP server: let your AI agent look up, add, change and delete your contacts.</b><br>
+  It works with any CardDAV server that accepts a username and password, such as iCloud, Fastmail or Nextcloud.
   It runs locally over stdio in any MCP client, such as Claude Desktop, Claude Code or Cursor.
 </p>
 
