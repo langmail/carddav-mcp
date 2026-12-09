@@ -1,8 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { DAVClient } from "tsdav";
+import { DAVClient } from "tsdav";
 import { describe, expect, test, vi } from "vitest";
 import type { GetAccount } from "../carddav-client.js";
 import { AddressBooks } from "./address-books.js";
+import { hrefFor } from "./carddav-href.js";
 import { registerCreateContact } from "./create-contact.js";
 
 const accountOf =
@@ -111,5 +112,87 @@ describe("registerCreateContact", () => {
 		await expect(
 			handler({ addressBookUrl: "/dav/contacts/", fn: "Ada" }),
 		).rejects.toThrow("Failed to create contact: 403 Forbidden");
+	});
+});
+
+// A real DAVClient so the URL tsdav derives from the address book is what
+// gets recorded, not just the arguments handed to it. tsdav adds a missing
+// trailing slash itself since 2.5.2; these tests keep that from regressing
+// (issue #49).
+async function createAndCapturePut(reportedUrl: string, requestedUrl: string) {
+	const fetch = vi
+		.fn()
+		.mockResolvedValue(
+			new Response(null, { status: 201, statusText: "Created" }),
+		);
+	const client = new DAVClient({
+		serverUrl: "https://dav.example.org",
+		credentials: { username: "alice", password: "secret" },
+		defaultAccountType: "carddav",
+		fetch,
+	});
+	const books = new AddressBooks(
+		[{ url: reportedUrl }],
+		"https://dav.example.org/",
+	);
+
+	const { server, getHandler } = makeServer();
+	registerCreateContact(accountOf(client, books), server);
+	const handler = getHandler();
+	if (!handler) throw new Error("handler not registered");
+
+	const result = await handler({
+		addressBookUrl: requestedUrl,
+		fn: "Mira Testwood",
+	});
+	const uid = result.content[0]?.text ?? "";
+
+	const puts = fetch.mock.calls.filter(
+		([, init]) => (init as RequestInit | undefined)?.method === "PUT",
+	);
+	expect(puts).toHaveLength(1);
+	return { uid, target: String(puts[0]?.[0]) };
+}
+
+describe("create_contact target URL", () => {
+	const withSlash = "https://dav.example.org/addressbooks/alice/contacts/";
+	const withoutSlash = "https://dav.example.org/addressbooks/alice/contacts";
+
+	test.each([
+		{
+			reported: "without",
+			requested: "without",
+			reportedUrl: withoutSlash,
+			requestedUrl: withoutSlash,
+		},
+		{
+			reported: "without",
+			requested: "with",
+			reportedUrl: withoutSlash,
+			requestedUrl: withSlash,
+		},
+		{
+			reported: "with",
+			requested: "without",
+			reportedUrl: withSlash,
+			requestedUrl: withoutSlash,
+		},
+		{
+			reported: "with",
+			requested: "with",
+			reportedUrl: withSlash,
+			requestedUrl: withSlash,
+		},
+	])("stores the card inside the address book (server URL $reported, input $requested trailing slash)", async ({
+		reportedUrl,
+		requestedUrl,
+	}) => {
+		const { uid, target } = await createAndCapturePut(
+			reportedUrl,
+			requestedUrl,
+		);
+		expect(target).toBe(`${withSlash}${uid}.vcf`);
+		// Where get_contact, update_contact and delete_contact look it up.
+		expect(target).toBe(hrefFor(reportedUrl, uid));
 	});
 });
