@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { GetAccount } from "../carddav-client.js";
 import { resolveContact } from "./resolve-contact.js";
@@ -34,7 +34,7 @@ export function registerGetContact(getAccount: GetAccount, server: McpServer) {
 		{
 			title: getContactDefinition.title,
 			description: getContactDefinition.description,
-			inputSchema: getContactDefinition.inputSchema,
+			inputSchema: z.object(getContactDefinition.inputSchema),
 			annotations: annotationsFor(getContactDefinition.effect),
 		},
 		async (args: GetContactInput) => {

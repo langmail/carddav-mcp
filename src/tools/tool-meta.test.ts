@@ -1,16 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import type { DAVClient } from "tsdav";
 import { describe, expect, test } from "vitest";
 import type { GetAccount } from "../carddav-client.js";
+import { createServer } from "../server.js";
 import { AddressBooks } from "./address-books.js";
-import { registerCreateContact } from "./create-contact.js";
-import { registerDeleteContact } from "./delete-contact.js";
-import { registerGetContact } from "./get-contact.js";
-import { registerListAddressBooks } from "./list-address-books.js";
-import { registerListContacts } from "./list-contacts.js";
-import { registerUpdateContact } from "./update-contact.js";
 
 const accountOf =
 	(client: unknown, books: AddressBooks): GetAccount =>
@@ -23,13 +16,7 @@ const accountOf =
 async function listTools() {
 	const davClient = {} as DAVClient;
 	const books = new AddressBooks([], "https://dav.example.org/");
-	const server = new McpServer({ name: "test-server", version: "0.1.0" });
-	registerCreateContact(accountOf(davClient, books), server);
-	registerListContacts(accountOf(davClient, books), server);
-	registerGetContact(accountOf(davClient, books), server);
-	registerUpdateContact(accountOf(davClient, books), server);
-	registerDeleteContact(accountOf(davClient, books), server);
-	registerListAddressBooks(accountOf(undefined, books), server);
+	const server = createServer(accountOf(davClient, books));
 
 	const [clientTransport, serverTransport] =
 		InMemoryTransport.createLinkedPair();

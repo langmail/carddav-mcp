@@ -1,23 +1,12 @@
 #!/usr/bin/env node
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
 import { createAccountGetter, startupHint } from "./carddav-client.js";
-import { registerCreateContact } from "./tools/create-contact.js";
-import { registerDeleteContact } from "./tools/delete-contact.js";
-import { registerGetContact } from "./tools/get-contact.js";
-import { registerListAddressBooks } from "./tools/list-address-books.js";
-import { registerListContacts } from "./tools/list-contacts.js";
-import { registerUpdateContact } from "./tools/update-contact.js";
+import { createServer } from "./server.js";
 import { insecureUrlError, postQuantumWarning } from "./transport-security.js";
 
-const server = new McpServer({
-	name: "carddav-mcp",
-	version: "0.1.0",
-});
-
-async function main() {
+function main() {
 	const warning = postQuantumWarning(process.versions);
 	if (warning) console.error(warning);
 
@@ -36,16 +25,10 @@ async function main() {
 	// server starts and lists its tools without an account configured.
 	const getAccount = createAccountGetter();
 
-	registerCreateContact(getAccount, server);
-	registerListContacts(getAccount, server);
-	registerGetContact(getAccount, server);
-	registerUpdateContact(getAccount, server);
-	registerDeleteContact(getAccount, server);
-	registerListAddressBooks(getAccount, server);
-
-	// Start receiving messages on stdin and sending messages on stdout
-	const transport = new StdioServerTransport();
-	await server.connect(transport);
+	// serveStdio serves both protocol eras: a client opening with
+	// `server/discover` gets 2026-07-28, one opening with `initialize` gets the
+	// 2025 handshake.
+	serveStdio(() => createServer(getAccount));
 }
 
 main();

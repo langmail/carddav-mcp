@@ -1,0 +1,20 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import type { GetAccount } from "./carddav-client.js";
+import { registerCreateContact } from "./tools/create-contact.js";
+import { registerDeleteContact } from "./tools/delete-contact.js";
+import { registerGetContact } from "./tools/get-contact.js";
+import { registerListAddressBooks } from "./tools/list-address-books.js";
+import { registerListContacts } from "./tools/list-contacts.js";
+import { registerUpdateContact } from "./tools/update-contact.js";
+
+/** The MCP server with every contact tool registered. */
+export function createServer(getAccount: GetAccount): McpServer {
+	const server = new McpServer({ name: "carddav-mcp", version: "0.1.0" });
+	registerCreateContact(getAccount, server);
+	registerListContacts(getAccount, server);
+	registerGetContact(getAccount, server);
+	registerUpdateContact(getAccount, server);
+	registerDeleteContact(getAccount, server);
+	registerListAddressBooks(getAccount, server);
+	return server;
+}

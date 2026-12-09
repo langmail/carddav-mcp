@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { GetAccount } from "../carddav-client.js";
 import { addressBookUrlSchema, annotationsFor } from "./tool-meta.js";
@@ -55,7 +55,7 @@ export function registerCreateContact(
 		{
 			title: createContactDefinition.title,
 			description: createContactDefinition.description,
-			inputSchema: createContactDefinition.inputSchema,
+			inputSchema: z.object(createContactDefinition.inputSchema),
 			annotations: annotationsFor(createContactDefinition.effect),
 		},
 		async (args: CreateContactInput) => {

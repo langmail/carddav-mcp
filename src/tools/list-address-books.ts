@@ -1,4 +1,5 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
 import type { GetAccount } from "../carddav-client.js";
 import { annotationsFor } from "./tool-meta.js";
 
@@ -22,7 +23,7 @@ export function registerListAddressBooks(
 		{
 			title: listAddressBooksDefinition.title,
 			description: listAddressBooksDefinition.description,
-			inputSchema: listAddressBooksDefinition.inputSchema,
+			inputSchema: z.object(listAddressBooksDefinition.inputSchema),
 			annotations: annotationsFor(listAddressBooksDefinition.effect),
 		},
 		async () => {

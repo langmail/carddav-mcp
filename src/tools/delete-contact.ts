@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { GetAccount } from "../carddav-client.js";
 import { resolveContact } from "./resolve-contact.js";
@@ -35,7 +35,7 @@ export function registerDeleteContact(
 		{
 			title: deleteContactDefinition.title,
 			description: deleteContactDefinition.description,
-			inputSchema: deleteContactDefinition.inputSchema,
+			inputSchema: z.object(deleteContactDefinition.inputSchema),
 			annotations: annotationsFor(deleteContactDefinition.effect),
 		},
 		async (args: DeleteContactInput) => {
