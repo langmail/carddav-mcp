@@ -16,7 +16,15 @@
 		"contacts",
 		"vcard",
 		"address-book",
-		"mcp"
+		"mcp",
+		"mcp-server",
+		"model-context-protocol",
+		"icloud",
+		"fastmail",
+		"nextcloud",
+		"mailbox-org",
+		"claude",
+		"cursor"
 	],
 	"scripts": {
 		"build": "tsc && shx chmod +x dist/*.js",
@@ -47,7 +55,7 @@
 	"bugs": {
 		"url": "https://github.com/langmail/carddav-mcp/issues"
 	},
-	"homepage": "https://github.com/langmail/carddav-mcp#readme",
+	"homepage": "https://langmail.me/?ref=carddav-mcp",
 	"author": "Dominik Grusemann",
 	"license": "MIT",
 	"engines": {
