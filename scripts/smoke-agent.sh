@@ -71,11 +71,27 @@ SCHEMA='{
   "required": ["tools", "bad_input_test"]
 }'
 
+# The CLI's stderr streams to the log as it is written. Its stdout, a JSON
+# result that carries the error on failure, is captured, so print it before
+# exiting: `set -e` would otherwise end the script silently here.
+status=0
 result=$(claude -p "$PROMPT" \
 	--mcp-config .mcp.json \
 	--allowedTools "mcp__carddav__*" \
 	--output-format json \
-	--json-schema "$SCHEMA")
+	--json-schema "$SCHEMA") || status=$?
+
+if [ "$status" -ne 0 ]; then
+	echo "❌ claude -p exited with status $status; its stdout:" >&2
+	printf '%s\n' "$result" >&2
+	exit "$status"
+fi
+
+if ! printf '%s' "$result" | jq -e '.structured_output' >/dev/null 2>&1; then
+	echo "❌ claude -p returned no structured_output; its stdout:" >&2
+	printf '%s\n' "$result" >&2
+	exit 1
+fi
 
 echo "$result" | jq '.structured_output'
 
