@@ -3,13 +3,14 @@
 MCP server exposing CardDAV contact operations as tools for AI assistants.
 
 ## Tech Stack
-- TypeScript, ESM (`"type": "module"`), Node ≥18, compiled with `tsc` to `dist/`.
+- TypeScript, ESM (`"type": "module"`), Node as `engines` in `package.json` says, compiled with `tsc` to `dist/`.
 - Biome for lint + format (`npm run check` / `check:fix`) — do not add ESLint or Prettier.
 - Vitest for tests, lefthook for git hooks, semantic-release for publishing.
-- Runtime deps: `@modelcontextprotocol/sdk`, `tsdav`, `zod`.
+- Runtime deps: `@modelcontextprotocol/server`, `tsdav`, `zod`.
 
 ## Layout
-- `src/index.ts` — server entry; wires up `StdioServerTransport` and registers tools.
+- `src/index.ts` — stdio entry; checks the settings and serves `createServer` over stdio.
+- `src/server.ts` — `createServer`, which registers every tool.
 - `src/tools/<tool>.ts` — one file per MCP tool, with `*.test.ts` next to it.
 - `src/tools/vcard.ts` — minimal vCard 3.0 parse/serialize/partial-update helpers shared by the tools.
 - Credentials come from `.env` (see `.env.example`); dev loads it via `tsx --env-file=.env`, not `dotenv`.
