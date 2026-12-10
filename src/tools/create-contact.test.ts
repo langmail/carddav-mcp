@@ -183,16 +183,16 @@ describe("create_contact target URL", () => {
 			reportedUrl: withSlash,
 			requestedUrl: withSlash,
 		},
-	])("stores the card inside the address book (server URL $reported, input $requested trailing slash)", async ({
-		reportedUrl,
-		requestedUrl,
-	}) => {
-		const { uid, target } = await createAndCapturePut(
-			reportedUrl,
-			requestedUrl,
-		);
-		expect(target).toBe(`${withSlash}${uid}.vcf`);
-		// Where get_contact, update_contact and delete_contact look it up.
-		expect(target).toBe(hrefFor(reportedUrl, uid));
-	});
+	])(
+		"stores the card inside the address book (server URL $reported, input $requested trailing slash)",
+		async ({ reportedUrl, requestedUrl }) => {
+			const { uid, target } = await createAndCapturePut(
+				reportedUrl,
+				requestedUrl,
+			);
+			expect(target).toBe(`${withSlash}${uid}.vcf`);
+			// Where get_contact, update_contact and delete_contact look it up.
+			expect(target).toBe(hrefFor(reportedUrl, uid));
+		},
+	);
 });
