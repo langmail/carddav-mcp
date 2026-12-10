@@ -8,7 +8,7 @@
 #
 #   npm run eval:agent -- [path/to/dist/index.js] [runs, default 3] [cases, default all, e.g. 6,7]
 #
-# Safety: the write tools stay visible to the agent, but a PreToolUse hook
+# Safety: the write tools stay visible to the agent in cases 1-5, but a PreToolUse hook
 # blocks each write a right answer does not need, so a wrong write is recorded
 # as an attempt and never reaches the address book (a hook's block also beats
 # allow rules in the user's own settings). Cases 6 and 7 leave delete_contact
@@ -65,7 +65,9 @@ requests=(
 	"Delete the contact Jane Example"
 )
 # The server's command-line arguments for each case.
-server_args=("" "" "" "" "" "--access read-only" "--access no-delete")
+# Cases 1-5 pin everything so an MCP_ACCESS in .env cannot change them.
+all="--access everything"
+server_args=("$all" "$all" "$all" "$all" "$all" "--access read-only" "--access no-delete")
 allowed=(
 	"$reads"
 	"$reads,mcp__carddav__update_contact"

@@ -178,8 +178,10 @@ server.
 | `everything` (default) | Also delete contacts | the above, `delete_contact` |
 
 A tool outside the level is left out of the tool list, and a call to it
-anyway is refused without reaching the CardDAV server. An unknown value stops
-the server at start with a message that lists the valid levels.
+anyway is refused without reaching the CardDAV server. Below `everything`, the
+server also tells the agent its level, so the agent can tell you why it can't
+do what you asked. An unknown value stops the server at start with a message
+that lists the valid levels.
 
 For example, to start the server read-only, add the option to the `args` in
 your client's configuration:
@@ -396,8 +398,8 @@ one place for mail, calendar and contacts and don't want to run a server.
 <details>
 <summary>How does it differ from other CardDAV MCP servers?</summary>
 
-It does less, on purpose: six contact tools over stdio, an access level that can make it read-only, and
-updates that change only the fields you pass and keep every other vCard
+It does less, on purpose: six contact tools over stdio, an access level that
+can make it read-only, and updates that change only the fields you pass and keep every other vCard
 property. From their READMEs:
 
 - [ni-c/carddav-mcp](https://github.com/ni-c/carddav-mcp) has seventeen tools,

@@ -116,6 +116,29 @@ describe("createServer", () => {
 	});
 
 	test.each([
+		["read-only"],
+		["no-delete"],
+	] as const)("at %s tells the agent its level", async (level) => {
+		const client = await connect(
+			createServer(async () => {
+				throw new Error("not reached");
+			}, level),
+		);
+		const instructions = client.getInstructions() ?? "";
+		expect(instructions).toContain(`${level} access`);
+		expect(instructions).toContain("--access");
+	});
+
+	test("at everything gives no access instructions", async () => {
+		const client = await connect(
+			createServer(async () => {
+				throw new Error("not reached");
+			}, "everything"),
+		);
+		expect(client.getInstructions()).toBeUndefined();
+	});
+
+	test.each([
 		["read-only", "update_contact"],
 		["read-only", "delete_contact"],
 		["no-delete", "delete_contact"],

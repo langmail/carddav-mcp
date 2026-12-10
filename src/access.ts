@@ -108,8 +108,21 @@ function allows(
 	);
 }
 
+const RESTART_HINT =
+	"The user can change the access level by restarting the server with the --access option.";
+
 const refusalText = (tool: string, level: AccessLevel): string =>
-	`${tool} is not available: the user started this server with ${level} access${ALLOWS[level]}. Nothing was changed in the address book. The user can change the access level by restarting the server with the --access option.`;
+	`${tool} is not available: the user started this server with ${level} access${ALLOWS[level]}. Nothing was changed in the address book. ${RESTART_HINT}`;
+
+/**
+ * The server instructions for `level`, so an agent asked for something the
+ * level leaves out can tell the user why: it never sees the missing tool, so
+ * it never gets the refusal. None at `everything`.
+ */
+export function accessInstructions(level: AccessLevel): string | undefined {
+	if (level === "everything") return undefined;
+	return `The user started this server with ${level} access${ALLOWS[level]}. When the user asks for something this level does not allow, tell them so, name the ${level} access level, and say that nothing was changed. ${RESTART_HINT}`;
+}
 
 type OpaqueRegisterTool = (
 	name: string,
