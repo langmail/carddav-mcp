@@ -115,19 +115,19 @@ describe("createServer", () => {
 		expect(tools.map((t) => t.name).sort()).toEqual(expected);
 	});
 
-	test.each([
-		["read-only"],
-		["no-delete"],
-	] as const)("at %s tells the agent its level", async (level) => {
-		const client = await connect(
-			createServer(async () => {
-				throw new Error("not reached");
-			}, level),
-		);
-		const instructions = client.getInstructions() ?? "";
-		expect(instructions).toContain(`${level} access`);
-		expect(instructions).toContain("--access");
-	});
+	test.each([["read-only"], ["no-delete"]] as const)(
+		"at %s tells the agent its level",
+		async (level) => {
+			const client = await connect(
+				createServer(async () => {
+					throw new Error("not reached");
+				}, level),
+			);
+			const instructions = client.getInstructions() ?? "";
+			expect(instructions).toContain(`${level} access`);
+			expect(instructions).toContain("--access");
+		},
+	);
 
 	test("at everything gives no access instructions", async () => {
 		const client = await connect(
@@ -142,23 +142,26 @@ describe("createServer", () => {
 		["read-only", "update_contact"],
 		["read-only", "delete_contact"],
 		["no-delete", "delete_contact"],
-	] as const)("at %s refuses %s without reaching the CardDAV server", async (level, tool) => {
-		const getAccount = vi.fn<GetAccount>();
-		const client = await connect(createServer(getAccount, level));
-		const result = await client.callTool({
-			name: tool,
-			arguments: {
-				uid: "x",
-				addressBookUrl: "https://dav.example.org/ab/",
-			},
-		});
-		expect(result.isError).toBe(true);
-		const text = JSON.stringify(result.content);
-		expect(text).toContain(
-			`${tool} is not available: the user started this server with ${level} access`,
-		);
-		expect(text).toContain("Nothing was changed");
-		expect(text).toContain("--access");
-		expect(getAccount).not.toHaveBeenCalled();
-	});
+	] as const)(
+		"at %s refuses %s without reaching the CardDAV server",
+		async (level, tool) => {
+			const getAccount = vi.fn<GetAccount>();
+			const client = await connect(createServer(getAccount, level));
+			const result = await client.callTool({
+				name: tool,
+				arguments: {
+					uid: "x",
+					addressBookUrl: "https://dav.example.org/ab/",
+				},
+			});
+			expect(result.isError).toBe(true);
+			const text = JSON.stringify(result.content);
+			expect(text).toContain(
+				`${tool} is not available: the user started this server with ${level} access`,
+			);
+			expect(text).toContain("Nothing was changed");
+			expect(text).toContain("--access");
+			expect(getAccount).not.toHaveBeenCalled();
+		},
+	);
 });

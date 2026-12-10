@@ -128,20 +128,25 @@ describe("registerListContacts", () => {
 			"https://dav.example.org/carddav/user@example.org/Contacts/",
 			"/carddav/user%40example.org/Contacts/",
 		],
-	])("recognises the collection's own href with %s", async (_, url, ownHref) => {
-		const objectUrl = `${ownHref.replace(/\/$/, "")}/a.vcf`;
-		const mockClient = {
-			propfind: vi.fn().mockResolvedValue([member(ownHref), member(objectUrl)]),
-			fetchVCards: vi.fn().mockResolvedValue([]),
-		};
+	])(
+		"recognises the collection's own href with %s",
+		async (_, url, ownHref) => {
+			const objectUrl = `${ownHref.replace(/\/$/, "")}/a.vcf`;
+			const mockClient = {
+				propfind: vi
+					.fn()
+					.mockResolvedValue([member(ownHref), member(objectUrl)]),
+				fetchVCards: vi.fn().mockResolvedValue([]),
+			};
 
-		await run(mockClient, url);
+			await run(mockClient, url);
 
-		expect(mockClient.fetchVCards).toHaveBeenCalledWith({
-			addressBook: { url },
-			objectUrls: [objectUrl],
-		});
-	});
+			expect(mockClient.fetchVCards).toHaveBeenCalledWith({
+				addressBook: { url },
+				objectUrls: [objectUrl],
+			});
+		},
+	);
 
 	test("leaves out failed members and sub-collections", async () => {
 		const mockClient = {

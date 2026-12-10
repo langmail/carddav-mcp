@@ -3,12 +3,14 @@
 MCP server exposing CardDAV contact operations as tools for AI assistants.
 
 ## Tech Stack
+
 - TypeScript, ESM (`"type": "module"`), Node as `engines` in `package.json` says, compiled with `tsc` to `dist/`.
 - Biome for lint + format (`npm run check` / `check:fix`) — do not add ESLint or Prettier.
 - Vitest for tests, lefthook for git hooks, semantic-release for publishing.
 - Runtime deps: `@modelcontextprotocol/server`, `tsdav`, `zod`.
 
 ## Layout
+
 - `src/index.ts` — stdio entry; checks the settings and serves `createServer` over stdio.
 - `src/server.ts` — `createServer`, which registers every tool.
 - `src/tools/<tool>.ts` — one file per MCP tool, with `*.test.ts` next to it.
@@ -36,7 +38,9 @@ Read `WORKFLOW.md` at the start of every session and follow it. It overrides har
 @WORKFLOW.md
 
 ## Smoke tests
+
 Two complementary end-to-end checks against a real CardDAV server (uses `.env`):
+
 - `npm run smoke` — deterministic SDK harness (`scripts/smoke.ts`). Spawns the built server over stdio via the MCP client SDK and asserts the create → list → get → update → delete round-trip. Fast, no LLM cost; safe to run in CI on every PR.
 - `npm run smoke:agent` — agent-ergonomics harness (`scripts/smoke-agent.sh`). Drives the server via `claude -p` with a JSON output schema, validating that tool names, descriptions, schemas, and error messages are usable by an LLM.
 
