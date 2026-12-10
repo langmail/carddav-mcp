@@ -1,3 +1,10 @@
+## [2.1.1](https://github.com/langmail/carddav-mcp/compare/v2.1.0...v2.1.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* show why the agent smoke failed when the Claude CLI fails ([#104](https://github.com/langmail/carddav-mcp/issues/104)) ([f44f5a1](https://github.com/langmail/carddav-mcp/commit/f44f5a110f7104f84535f22a4628367c85ecf822)), closes [#84](https://github.com/langmail/carddav-mcp/issues/84)
+
 # [2.1.0](https://github.com/langmail/carddav-mcp/compare/v2.0.1...v2.1.0) (2026-12-09)
 
 
