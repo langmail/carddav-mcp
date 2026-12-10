@@ -2,11 +2,19 @@
 
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
+import { parseAccess } from "./access.js";
 import { createAccountGetter, startupHint } from "./carddav-client.js";
 import { createServer } from "./server.js";
 import { insecureUrlError, postQuantumWarning } from "./transport-security.js";
 
 function main() {
+	const access = parseAccess(process.argv.slice(2), process.env);
+	if (!access.ok) {
+		console.error(access.message);
+		process.exit(1);
+		return;
+	}
+
 	const warning = postQuantumWarning(process.versions);
 	if (warning) console.error(warning);
 
@@ -28,7 +36,7 @@ function main() {
 	// serveStdio serves both protocol eras: a client opening with
 	// `server/discover` gets 2026-07-28, one opening with `initialize` gets the
 	// 2025 handshake.
-	serveStdio(() => createServer(getAccount));
+	serveStdio(() => createServer(getAccount, access.level));
 }
 
 main();
