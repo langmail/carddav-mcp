@@ -9,7 +9,9 @@
 		"carddav-mcp": "dist/index.js"
 	},
 	"files": [
-		"dist"
+		"dist",
+		"LICENSE-MIT",
+		"LICENSE-APACHE"
 	],
 	"keywords": [
 		"carddav",
@@ -57,7 +59,7 @@
 	},
 	"homepage": "https://langmail.me/?ref=carddav-mcp",
 	"author": "Dominik Grusemann",
-	"license": "MIT",
+	"license": "MIT OR Apache-2.0",
 	"engines": {
 		"node": "^22.20.0 || >=24.5.0",
 		"npm": ">=9.0.0"

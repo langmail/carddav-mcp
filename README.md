@@ -435,4 +435,4 @@ Two complementary end-to-end checks against a real CardDAV server (both read cre
 
 ## License
 
-[MIT](https://choosealicense.com/licenses/mit/)
+Licensed under either of [MIT](https://github.com/langmail/carddav-mcp/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/langmail/carddav-mcp/blob/main/LICENSE-APACHE) (`MIT OR Apache-2.0`), at your option.
