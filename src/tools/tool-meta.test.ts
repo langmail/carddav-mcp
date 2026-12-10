@@ -16,7 +16,7 @@ const accountOf =
 async function listTools() {
 	const davClient = {} as DAVClient;
 	const books = new AddressBooks([], "https://dav.example.org/");
-	const server = createServer(accountOf(davClient, books));
+	const server = createServer(accountOf(davClient, books), "everything");
 
 	const [clientTransport, serverTransport] =
 		InMemoryTransport.createLinkedPair();

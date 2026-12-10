@@ -2,14 +2,16 @@
 	"name": "carddav-mcp",
 	"mcpName": "io.github.langmail/carddav-mcp",
 	"description": "CardDAV MCP server: let your AI agent look up, add, change and delete your contacts.",
-	"version": "2.1.1",
+	"version": "2.2.0",
 	"main": "dist/index.js",
 	"type": "module",
 	"bin": {
 		"carddav-mcp": "dist/index.js"
 	},
 	"files": [
-		"dist"
+		"dist",
+		"LICENSE-MIT",
+		"LICENSE-APACHE"
 	],
 	"keywords": [
 		"carddav",
@@ -57,7 +59,7 @@
 	},
 	"homepage": "https://langmail.me/?ref=carddav-mcp",
 	"author": "Dominik Grusemann",
-	"license": "MIT",
+	"license": "MIT OR Apache-2.0",
 	"engines": {
 		"node": "^22.20.0 || >=24.5.0",
 		"npm": ">=9.0.0"

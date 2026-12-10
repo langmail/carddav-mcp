@@ -1,3 +1,10 @@
+# [2.2.0](https://github.com/langmail/carddav-mcp/compare/v2.1.1...v2.2.0) (2026-12-10)
+
+
+### Features
+
+* let users limit what the agent may do with access levels ([#108](https://github.com/langmail/carddav-mcp/issues/108)) ([c5fdd61](https://github.com/langmail/carddav-mcp/commit/c5fdd6188b9665527600cc31353d184573127e40)), closes [#75](https://github.com/langmail/carddav-mcp/issues/75)
+
 ## [2.1.1](https://github.com/langmail/carddav-mcp/compare/v2.1.0...v2.1.1) (2026-12-10)
 
 

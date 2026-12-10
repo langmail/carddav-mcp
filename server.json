@@ -46,6 +46,15 @@
 					"format": "boolean",
 					"default": "false",
 					"isSecret": false
+				},
+				{
+					"name": "MCP_ACCESS",
+					"description": "What the agent may do with your contacts: read-only, no-delete (everything but deleting) or everything",
+					"isRequired": false,
+					"format": "string",
+					"default": "everything",
+					"choices": ["read-only", "no-delete", "everything"],
+					"isSecret": false
 				}
 			]
 		}

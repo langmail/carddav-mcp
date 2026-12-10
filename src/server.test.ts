@@ -11,7 +11,7 @@ const unconfigured: GetAccount = async () => {
 async function connect(client: Client) {
 	const [clientTransport, serverTransport] =
 		InMemoryTransport.createLinkedPair();
-	const handle = serveStdio(() => createServer(unconfigured), {
+	const handle = serveStdio(() => createServer(unconfigured, "everything"), {
 		transport: serverTransport,
 	});
 	await client.connect(clientTransport);
