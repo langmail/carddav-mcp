@@ -37,6 +37,19 @@ describe("parseAccess", () => {
 		);
 	});
 
+	test.each([
+		[["--access read-only"], "--access read-only"],
+		[["--acces", "read-only"], "--acces"],
+		[["-access", "read-only"], "-access"],
+		[["--Access", "read-only"], "--Access"],
+	])("refuses the unknown option in %j", (argv, option) => {
+		const result = parseAccess(argv, {});
+		expect(result.ok).toBe(false);
+		expect(!result.ok && result.message).toContain(
+			`"${option}" is not an option; the server takes --access with one of read-only, no-delete, everything`,
+		);
+	});
+
 	test("refuses a bare --access", () => {
 		expect(parseAccess(["--access"], { MCP_ACCESS: "read-only" }).ok).toBe(
 			false,
