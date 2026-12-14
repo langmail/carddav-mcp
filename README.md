@@ -181,7 +181,8 @@ A tool outside the level is left out of the tool list, and a call to it
 anyway is refused without reaching the CardDAV server. Below `everything`, the
 server also tells the agent its level, so the agent can tell you why it can't
 do what you asked. An unknown value stops the server at start with a message
-that lists the valid levels.
+that lists the valid levels, and so does an option other than `--access`, such
+as a misspelled `--acces` or `"--access read-only"` written as one argument.
 
 For example, to start the server read-only, add the option to the `args` in
 your client's configuration:

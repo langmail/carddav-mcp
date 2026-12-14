@@ -67,19 +67,32 @@ const isAccessLevel = (raw: string): raw is AccessLevel =>
 	(ACCESS_LEVELS as readonly string[]).includes(raw);
 
 /**
- * Reads the level from `--access`, else `MCP_ACCESS`, else the default. Pure:
- * the caller prints the message and exits.
+ * Reads the level from `--access`, else `MCP_ACCESS`, else the default, and
+ * refuses any other option. Pure: the caller prints the message and exits.
  */
 export function parseAccess(
 	argv: string[],
 	env: Record<string, string | undefined>,
 ): { ok: true; level: AccessLevel } | { ok: false; message: string } {
-	const { values } = parseArgs({
+	const { values, tokens } = parseArgs({
 		args: argv,
 		allowPositionals: true,
 		strict: false,
+		tokens: true,
 		options: { access: { type: "string" } },
 	});
+	// Not strict, so a bare `--access` gets the level message below; any
+	// other option is a slip, such as `--acces` or `"--access read-only"` as
+	// one argument, that would otherwise leave the server at the default.
+	const unknown = tokens.find(
+		(t) => t.kind === "option" && t.name !== "access",
+	);
+	if (unknown) {
+		return {
+			ok: false,
+			message: `carddav-mcp cannot start: "${argv[unknown.index]}" is not an option; the server takes --access with one of ${ACCESS_LEVELS.join(", ")}`,
+		};
+	}
 	// A bare `--access` comes back as true: an empty level, not an unset one.
 	let flag: string | undefined;
 	if (typeof values.access === "string") {
