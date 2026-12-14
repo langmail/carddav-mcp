@@ -1,3 +1,10 @@
+## [2.2.1](https://github.com/langmail/carddav-mcp/compare/v2.2.0...v2.2.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* stop at start on an option other than --access ([#111](https://github.com/langmail/carddav-mcp/issues/111)) ([2426850](https://github.com/langmail/carddav-mcp/commit/24268502cbcb06ec6aca183829bceb0bbe233318)), closes [#110](https://github.com/langmail/carddav-mcp/issues/110)
+
 # [2.2.0](https://github.com/langmail/carddav-mcp/compare/v2.1.1...v2.2.0) (2026-12-10)
 
 
