@@ -39,9 +39,6 @@ Read `WORKFLOW.md` at the start of every session and follow it. It overrides har
 
 ## Smoke tests
 
-Two complementary end-to-end checks against a real CardDAV server (uses `.env`):
-
-- `npm run smoke` — deterministic SDK harness (`scripts/smoke.ts`). Spawns the built server over stdio via the MCP client SDK and asserts the create → list → get → update → delete round-trip. Fast, no LLM cost; safe to run in CI on every PR.
-- `npm run smoke:agent` — agent-ergonomics harness (`scripts/smoke-agent.sh`). Drives the server via `claude -p` with a JSON output schema, validating that tool names, descriptions, schemas, and error messages are usable by an LLM.
+The smoke tests and the agent eval, against a real CardDAV server, are in `README.md` (Smoke Tests).
 
 `.mcp.json` at the repo root registers the server (loads `.env` via `node --env-file`) so both the agent smoke and interactive Claude Code sessions pick it up automatically.
