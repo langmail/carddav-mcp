@@ -78,6 +78,29 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Builds and tests on every released Node line `engines` in package.json
+  # allows. A separate job, because the main ruleset requires a check named
+  # exactly `test`, and a matrix on that job would rename it.
+  node-lines:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24", "26"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: "npm"
+      # Node 22 bundles npm 10, which rejects the npm 11 lockfile (#113).
+      - name: Install npm 11
+        if: matrix.node == '22'
+        run: npm install -g npm@11
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
   smoke:
     needs: build
     runs-on: ubuntu-latest
@@ -170,7 +193,7 @@ jobs:
           }
 
   release:
-    needs: [test, knip, docs, smoke]
+    needs: [test, node-lines, knip, docs, smoke]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     outputs:
