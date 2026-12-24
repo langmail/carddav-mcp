@@ -160,10 +160,14 @@ from Claude Desktop above in their own config file.
 | `CARDDAV_ALLOW_HTTP` | no       | `false`      | Set to `true` to allow an `http://` `CARDDAV_BASE_URL` on a host other than `localhost`, `127.0.0.0/8` or `::1`, which sends your password unencrypted.                             |
 | `MCP_ACCESS`         | no       | `everything` | What the agent may do with your contacts: `read-only`, `no-delete` or `everything` ([Access levels](#access-levels)). The `--access` option sets it too and wins when both are set. |
 
-The server signs in with HTTP Basic authentication when it starts, and exits
-with an error if the sign-in fails or `CARDDAV_BASE_URL` is an `http://` URL it
-refuses ([Security and permissions](#security-and-permissions)). It reads the list of address books once at
-start, so restart it after you add an address book.
+The server starts and lists its tools even when the account is wrong or
+missing. It signs in with HTTP Basic authentication on the first tool call, so
+a missing setting or a failed sign-in shows up as that call's error. Each
+`list_address_books` call reads the list of address books again, so an address
+book you add shows up there without a restart. It exits at start only for an unknown access
+level or option ([Access levels](#access-levels)) or an `http://`
+`CARDDAV_BASE_URL` it refuses
+([Security and permissions](#security-and-permissions)).
 
 ### Access levels
 
@@ -428,10 +432,28 @@ property. From their READMEs:
 <details>
 <summary>Why does the server exit right after starting?</summary>
 
-It signs in to `CARDDAV_BASE_URL` when it starts and exits if that fails, or if
-the URL is `http://` on a host other than your own machine and
-`CARDDAV_ALLOW_HTTP` is not `true`. Check the URL and credentials against
-[Configuration](#configuration); your MCP client's log shows the server's error.
+It exits at start for one of two reasons, and your MCP client's log shows the
+server's error:
+
+- `--access` or `MCP_ACCESS` has a value other than `read-only`, `no-delete`
+  or `everything`, or the arguments hold an option other than `--access`
+  ([Access levels](#access-levels)).
+- `CARDDAV_BASE_URL` is `http://` on a host other than your own machine and
+  `CARDDAV_ALLOW_HTTP` is not `true`.
+
+A wrong URL, username or password never makes it exit: see the next question.
+
+</details>
+
+<details>
+<summary>Why do the tools fail with "Could not sign in to the CardDAV server"?</summary>
+
+The server signs in on the first tool call, not when it starts, so a wrong
+username or password, or a `CARDDAV_BASE_URL` that is no CardDAV server or
+can't be reached, shows up as that call's error, which says why the sign-in
+failed. A `CARDDAV_BASE_URL` that is not a valid URL, or a missing setting,
+shows up the same way with its own error, naming what to fix. Check them against [Configuration](#configuration), then
+restart the server, since it reads its settings once at start.
 
 </details>
 
