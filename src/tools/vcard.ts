@@ -3,8 +3,9 @@
  *
  * Parsing is line-based and tolerant: it unfolds continuation lines, ignores
  * property groups and parameters, and leaves properties it does not model
- * untouched. Updates are surgical — only the lines for the fields being
- * changed are replaced, so data like PHOTO, ADR or BDAY written by other
+ * untouched. vCard 2.1 quoted-printable values (soft line breaks included)
+ * are decoded, and values written into a 2.1 card follow 2.1 rules. Updates
+ * are surgical — only the lines for the fields being changed are replaced, so data like PHOTO, ADR or BDAY written by other
  * clients survives a round-trip through update_contact.
  */
 
@@ -85,17 +86,77 @@ function splitComponents(value: string): string[] {
 	return parts;
 }
 
-/** Unfolds RFC 6350 line continuations and returns the logical lines. */
+/**
+ * Unfolds RFC 6350 line continuations and returns the logical lines.
+ *
+ * A vCard 2.1 quoted-printable value ending in `=` goes on at the start of the
+ * next line, with no leading space. That soft break stays in the logical line
+ * as `=\r\n`, so a kept line is written back exactly as it was, and
+ * `propertyValue` removes it when decoding.
+ */
 function unfoldLines(data: string): string[] {
 	const lines: string[] = [];
 	for (const raw of data.split(/\r?\n/)) {
-		if ((raw.startsWith(" ") || raw.startsWith("\t")) && lines.length > 0) {
+		const last = lines[lines.length - 1];
+		// A writer that ends the last value with `=` must not swallow END:VCARD.
+		const soft = !/^END:VCARD\s*$/i.test(raw);
+		if (soft && last?.endsWith("=") && isQuotedPrintable(last)) {
+			lines[lines.length - 1] = `${last}\r\n${raw}`;
+		} else if (
+			(raw.startsWith(" ") || raw.startsWith("\t")) &&
+			lines.length > 0
+		) {
 			lines[lines.length - 1] += raw.slice(1);
 		} else if (raw.length > 0) {
 			lines.push(raw);
 		}
 	}
 	return lines;
+}
+
+/** Parameters of a logical line, e.g. `["TYPE=work", "PREF=1"]`. */
+function parameters(line: string): string[] {
+	return splitLine(line)?.head.split(";").slice(1) ?? [];
+}
+
+/** `ENCODING=QUOTED-PRINTABLE`, or a bare `QUOTED-PRINTABLE` (vCard 2.1). */
+function isQuotedPrintable(line: string): boolean {
+	return parameters(line).some((p) =>
+		/^(ENCODING=)?QUOTED-PRINTABLE$/i.test(p.trim()),
+	);
+}
+
+const utf8 = new TextEncoder();
+
+function decodeQuotedPrintable(value: string, charset: string): string {
+	const bytes: number[] = [];
+	const text = value.replace(/=(\r?\n|$)/g, "");
+	for (const [i, part] of text.split(/=([0-9A-Fa-f]{2})/).entries()) {
+		// split puts each captured hex byte at an odd index.
+		if (i % 2 === 1) bytes.push(Number.parseInt(part, 16));
+		else bytes.push(...utf8.encode(part));
+	}
+	let decoder: TextDecoder;
+	try {
+		decoder = new TextDecoder(charset);
+	} catch {
+		decoder = new TextDecoder("utf-8");
+	}
+	return decoder.decode(new Uint8Array(bytes)).replace(/\r\n/g, "\n");
+}
+
+/**
+ * The raw value of a logical line, still escaped, with a quoted-printable
+ * value decoded using the line's CHARSET (UTF-8 when it has none).
+ */
+function propertyValue(line: string): string {
+	const value = splitLine(line)?.value ?? "";
+	if (!isQuotedPrintable(line)) return value;
+	const charset = parameters(line)
+		.find((p) => /^CHARSET=/i.test(p))
+		?.slice(8)
+		.replace(/"/g, "");
+	return decodeQuotedPrintable(value, charset || "utf-8");
 }
 
 /** Splits a logical line into its head (name + params) and raw value. */
@@ -201,8 +262,7 @@ export function parseRelations(data: string): Record<string, string[]> {
 		relations[role] ??= [];
 		if (!relations[role].includes(person)) relations[role].push(person);
 	};
-	const text = (line: string) =>
-		unescapeText(splitLine(line)?.value ?? "").trim();
+	const text = (line: string) => unescapeText(propertyValue(line)).trim();
 
 	for (const line of unfoldLines(data)) {
 		switch (propertyName(line)) {
@@ -250,36 +310,36 @@ function parseName(value: string): ContactName {
 export function parseVCard(data: string): ContactFields {
 	const fields: ContactFields = { emails: [], phones: [] };
 	for (const line of unfoldLines(data)) {
-		const split = splitLine(line);
 		const name = propertyName(line);
-		if (!split || !name) continue;
+		if (!name) continue;
+		const value = propertyValue(line);
 		switch (name) {
 			case "UID":
-				fields.uid = unescapeText(split.value);
+				fields.uid = unescapeText(value);
 				break;
 			case "FN":
-				fields.fn = unescapeText(split.value);
+				fields.fn = unescapeText(value);
 				break;
 			case "N":
-				fields.name = parseName(split.value);
+				fields.name = parseName(value);
 				break;
 			case "EMAIL":
-				fields.emails.push(unescapeText(split.value));
+				fields.emails.push(unescapeText(value));
 				break;
 			case "TEL":
-				fields.phones.push(unescapeText(split.value));
+				fields.phones.push(unescapeText(value));
 				break;
 			case "ORG":
-				fields.org = splitComponents(split.value)
+				fields.org = splitComponents(value)
 					.map((c) => unescapeText(c))
 					.filter((c) => c.length > 0)
 					.join(", ");
 				break;
 			case "TITLE":
-				fields.title = unescapeText(split.value);
+				fields.title = unescapeText(value);
 				break;
 			case "NOTE":
-				fields.note = unescapeText(split.value);
+				fields.note = unescapeText(value);
 				break;
 		}
 	}
@@ -301,36 +361,85 @@ function deriveName(fn: string): ContactName {
 	};
 }
 
-function nameLine(name: ContactName): string {
-	const components = [
-		name.family ?? "",
-		name.given ?? "",
-		name.middle ?? "",
-		name.prefix ?? "",
-		name.suffix ?? "",
-	];
-	return `N:${components.map((c) => escapeText(c)).join(";")}`;
+/** The vCard version a card declares, `3.0` when it declares none. */
+function cardVersion(lines: string[]): string {
+	const line = lines.find((l) => propertyName(l) === "VERSION");
+	return line ? (splitLine(line)?.value ?? "").trim() : "3.0";
+}
+
+/** vCard 2.1 has no escapes but `\;` in values made of components. */
+function escape21(value: string, components: boolean): string {
+	const escaped = value.replace(/\\/g, "\\\\");
+	return components ? escaped.replace(/;/g, "\\;") : escaped;
+}
+
+/**
+ * Quoted-printable UTF-8, with soft line breaks keeping lines, the property's
+ * `head` (written before the value) included, to 76 characters.
+ */
+function encodeQuotedPrintable(head: string, value: string): string {
+	const tokens: string[] = [];
+	for (const byte of utf8.encode(value.replace(/\r?\n/g, "\r\n"))) {
+		const printable = byte >= 33 && byte <= 126 && byte !== 61;
+		tokens.push(
+			printable || byte === 32
+				? String.fromCharCode(byte)
+				: `=${byte.toString(16).toUpperCase().padStart(2, "0")}`,
+		);
+	}
+	// A trailing space would be lost by readers that trim lines.
+	if (tokens[tokens.length - 1] === " ") tokens[tokens.length - 1] = "=20";
+	const lines: string[] = [];
+	let current = head;
+	for (const token of tokens) {
+		if (current.length + token.length > 75) {
+			lines.push(current);
+			current = "";
+		}
+		current += token;
+	}
+	lines.push(current);
+	return lines.join("=\r\n");
+}
+
+/** Writes one property line by the rules of the card's vCard version. */
+function propertyLine(
+	property: string,
+	values: string[],
+	version: string,
+): string {
+	if (version !== "2.1") {
+		return `${property}:${values.map((v) => escapeText(v)).join(";")}`;
+	}
+	const components = property === "N" || property === "ORG";
+	const value = values.map((v) => escape21(v, components)).join(";");
+	// A newline or anything outside printable ASCII needs quoted-printable.
+	if (!/[^\t -~]/.test(value)) return `${property}:${value}`;
+	return encodeQuotedPrintable(
+		`${property};ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8:`,
+		value,
+	);
 }
 
 /**
  * Renders the vCard lines for the given fields. Fields set to an empty
  * string / empty array render no lines (used by updates to clear a field).
  */
-function renderFieldLines(fields: ContactUpdate): string[] {
+function renderFieldLines(fields: ContactUpdate, version = "3.0"): string[] {
 	const lines: string[] = [];
-	if (fields.fn !== undefined && fields.fn !== "")
-		lines.push(`FN:${escapeText(fields.fn)}`);
-	if (fields.name !== undefined) lines.push(nameLine(fields.name));
-	for (const email of fields.emails ?? [])
-		lines.push(`EMAIL:${escapeText(email)}`);
-	for (const phone of fields.phones ?? [])
-		lines.push(`TEL:${escapeText(phone)}`);
-	if (fields.org !== undefined && fields.org !== "")
-		lines.push(`ORG:${escapeText(fields.org)}`);
+	const add = (property: string, ...values: string[]) =>
+		lines.push(propertyLine(property, values, version));
+	if (fields.fn !== undefined && fields.fn !== "") add("FN", fields.fn);
+	if (fields.name !== undefined) {
+		const { family, given, middle, prefix, suffix } = fields.name;
+		add("N", ...[family, given, middle, prefix, suffix].map((c) => c ?? ""));
+	}
+	for (const email of fields.emails ?? []) add("EMAIL", email);
+	for (const phone of fields.phones ?? []) add("TEL", phone);
+	if (fields.org !== undefined && fields.org !== "") add("ORG", fields.org);
 	if (fields.title !== undefined && fields.title !== "")
-		lines.push(`TITLE:${escapeText(fields.title)}`);
-	if (fields.note !== undefined && fields.note !== "")
-		lines.push(`NOTE:${escapeText(fields.note)}`);
+		add("TITLE", fields.title);
+	if (fields.note !== undefined && fields.note !== "") add("NOTE", fields.note);
 	return lines;
 }
 
@@ -409,7 +518,7 @@ export function updateVCardData(data: string, updates: ContactUpdate): string {
 		const pending = values.map((value) => ({ value, key: key(value) }));
 		for (const [index, line] of lines.entries()) {
 			if (propertyName(line) !== property) continue;
-			const existing = key(unescapeText(splitLine(line)?.value ?? ""));
+			const existing = key(unescapeText(propertyValue(line)));
 			const match = pending.findIndex((p) => p.key === existing);
 			if (match >= 0) {
 				pending.splice(match, 1);
@@ -447,11 +556,10 @@ export function updateVCardData(data: string, updates: ContactUpdate): string {
 	kept.splice(
 		endIndex,
 		0,
-		...renderFieldLines({
-			...updates,
-			emails: added.emails,
-			phones: added.phones,
-		}),
+		...renderFieldLines(
+			{ ...updates, emails: added.emails, phones: added.phones },
+			cardVersion(lines),
+		),
 	);
 	return `${kept.join("\r\n")}\r\n`;
 }

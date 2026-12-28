@@ -399,3 +399,114 @@ describe("parseRelations", () => {
 		expect(parseRelations("BEGIN:VCARD\r\nFN:Ada\r\nEND:VCARD")).toEqual({});
 	});
 });
+
+describe("vCard 2.1 quoted-printable", () => {
+	const softBreakCard = [
+		"BEGIN:VCARD",
+		"VERSION:2.1",
+		"UID:b",
+		"FN:Bob",
+		"NOTE;ENCODING=QUOTED-PRINTABLE:Call me=",
+		"TEL: 555 0100 after 6pm",
+		"END:VCARD",
+		"",
+	].join("\r\n");
+
+	test("joins a soft line break into the value it continues", () => {
+		const fields = parseVCard(softBreakCard);
+		expect(fields.note).toBe("Call meTEL: 555 0100 after 6pm");
+		expect(fields.phones).toEqual([]);
+	});
+
+	test("keeps the space a soft-break continuation starts with", () => {
+		const card = softBreakCard.replace("TEL: 555 0100 after 6pm", " me");
+		expect(parseVCard(card).note).toBe("Call me me");
+	});
+
+	test.each([
+		["CHARSET=UTF-8", "M=C3=BCller"],
+		["CHARSET=ISO-8859-1", "M=FCller"],
+		["CHARSET=windows-1252", "M=FCller"],
+		["", "M=C3=BCller"],
+	])("decodes the bytes with %s", (charset, encoded) => {
+		const params = ["ENCODING=QUOTED-PRINTABLE", charset].filter(Boolean);
+		const card = `BEGIN:VCARD\r\nVERSION:2.1\r\nN;${params.join(";")}:${encoded};Anna\r\nEND:VCARD\r\n`;
+		expect(parseVCard(card).name).toEqual({ family: "Müller", given: "Anna" });
+	});
+
+	test("does not join END:VCARD to a value ending in a soft break", () => {
+		const card = softBreakCard.replace("TEL: 555 0100 after 6pm\r\n", "");
+		expect(parseVCard(card).note).toBe("Call me");
+		expect(updateVCardData(card, { title: "CEO" })).toContain(
+			"TITLE:CEO\r\nEND:VCARD\r\n",
+		);
+	});
+
+	test("reads a bare QUOTED-PRINTABLE parameter and an encoded newline", () => {
+		const card =
+			"BEGIN:VCARD\r\nVERSION:2.1\r\nNOTE;QUOTED-PRINTABLE:line one=0D=0Aline two\r\nEND:VCARD\r\n";
+		expect(parseVCard(card).note).toBe("line one\nline two");
+	});
+
+	test("removing phones leaves the note and its continuation as they were", () => {
+		const updated = updateVCardData(softBreakCard, { phones: [] });
+		expect(updated).toBe(softBreakCard);
+		expect(parseVCard(updated).note).toBe("Call meTEL: 555 0100 after 6pm");
+	});
+
+	test("a new note replaces the whole note, continuation included", () => {
+		const updated = updateVCardData(softBreakCard, { note: "Call later" });
+		expect(updated).not.toContain("555 0100");
+		expect(updated).toContain("NOTE:Call later\r\n");
+		expect(parseVCard(updated)).toMatchObject({
+			note: "Call later",
+			phones: [],
+		});
+	});
+
+	test("writes plain ASCII into a 2.1 card without 3.0 escaping", () => {
+		const updated = updateVCardData(softBreakCard, {
+			note: "Call me, later",
+			org: "Sales; EMEA",
+			name: { family: "Builder", given: "Bob" },
+		});
+		const lines = updated.split("\r\n");
+		expect(lines).toContain("VERSION:2.1");
+		expect(lines).toContain("NOTE:Call me, later");
+		expect(lines).toContain("ORG:Sales\\; EMEA");
+		expect(lines).toContain("N:Builder;Bob;;;");
+		expect(parseVCard(updated)).toMatchObject({
+			note: "Call me, later",
+			org: "Sales; EMEA",
+			name: { family: "Builder", given: "Bob" },
+		});
+	});
+
+	test("writes newlines and non-ASCII into a 2.1 card as quoted-printable UTF-8", () => {
+		const note = `Grüße aus Köln,\nsee you ${"soon ".repeat(20)}`;
+		const updated = updateVCardData(softBreakCard, {
+			note,
+			fn: "Zoë Example",
+			name: { family: "Müller", given: "Zoë" },
+		});
+		expect(updated).toContain("VERSION:2.1\r\n");
+		expect(updated).toContain(
+			"FN;ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8:Zo=C3=AB Example\r\n",
+		);
+		expect(updated).toContain(
+			"NOTE;ENCODING=QUOTED-PRINTABLE;CHARSET=UTF-8:Gr=C3=BC=C3=9Fe aus K=C3=B6ln,=\r\n=0D=0Asee",
+		);
+		for (const line of updated.split("\r\n")) {
+			expect(line.length).toBeLessThanOrEqual(76);
+		}
+		expect(parseVCard(updated)).toMatchObject({
+			note,
+			fn: "Zoë Example",
+			name: { family: "Müller", given: "Zoë" },
+		});
+		// Read back and updated again, the note stays as it was written.
+		expect(updateVCardData(updated, { phones: ["+1 555 0100"] })).toContain(
+			updated.slice(updated.indexOf("NOTE"), updated.indexOf("END:VCARD")),
+		);
+	});
+});
