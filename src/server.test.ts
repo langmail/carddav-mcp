@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { describe, expect, test } from "vitest";
@@ -56,6 +57,21 @@ describe("protocol revisions", () => {
 		expect(client.getNegotiatedProtocolVersion()).toMatch(/^2025-/);
 		const { tools } = await client.listTools();
 		expect(tools.map((t) => t.name).sort()).toEqual(TOOLS);
+
+		await client.close();
+		await handle.close();
+	});
+});
+
+describe("server info", () => {
+	test("reports the version in package.json", async () => {
+		const { version } = JSON.parse(
+			readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+		) as { version: string };
+		const client = new Client({ name: "test-client", version: "0.0.0" });
+		const handle = await connect(client);
+
+		expect(client.getServerVersion()).toEqual({ name: "carddav-mcp", version });
 
 		await client.close();
 		await handle.close();
