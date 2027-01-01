@@ -25,8 +25,12 @@
 		"fastmail",
 		"nextcloud",
 		"mailbox-org",
+		"radicale",
 		"claude",
-		"cursor"
+		"claude-desktop",
+		"claude-code",
+		"cursor",
+		"vscode"
 	],
 	"scripts": {
 		"build": "tsc && shx chmod +x dist/*.js",

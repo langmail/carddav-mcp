@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/server";
 import {
 	type AccessLevel,
@@ -12,6 +13,12 @@ import { registerListAddressBooks } from "./tools/list-address-books.js";
 import { registerListContacts } from "./tools/list-contacts.js";
 import { registerUpdateContact } from "./tools/update-contact.js";
 
+// `../package.json` resolves from `src/` in dev and from `dist/` when built or
+// installed, so `serverInfo.version` follows every release.
+const { version } = createRequire(import.meta.url)("../package.json") as {
+	version: string;
+};
+
 /** The MCP server with every contact tool that `level` allows registered. */
 export function createServer(
 	getAccount: GetAccount,
@@ -19,7 +26,7 @@ export function createServer(
 ): McpServer {
 	const instructions = accessInstructions(level);
 	const server = new McpServer(
-		{ name: "carddav-mcp", version: "0.1.0" },
+		{ name: "carddav-mcp", version },
 		instructions ? { instructions } : undefined,
 	);
 	restrictToAccess(server, level);
